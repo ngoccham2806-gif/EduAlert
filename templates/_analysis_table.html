@@ -1,0 +1,97 @@
+<form class="analysis-filters" method="get" action="{{ filter_action }}">
+  <label class="filter-course">
+    <span>Học phần</span>
+    <select name="course" data-course-select>
+      <option value="">Tất cả học phần mới nhất</option>
+      {% for course in courses %}
+        <option value="{{ course }}" {% if selected_course == course %}selected{% endif %}>{{ course }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if selected_course %}
+    <label class="filter-batch">
+      <span>Lần tải dữ liệu</span>
+      <select name="batch_id">
+        <option value="">Bản mới nhất</option>
+        {% for batch in batch_options %}
+          <option value="{{ batch.id }}" {% if selected_batch_id|string == batch.id|string %}selected{% endif %}>{{ batch.filename }} · {{ batch.uploaded_at }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  {% endif %}
+  <label class="filter-search">
+    <span>Tìm mã sinh viên hoặc họ tên</span>
+    <input type="search" name="q" value="{{ query }}" placeholder="Ví dụ: SV001 hoặc Nguyễn An">
+  </label>
+  <label class="filter-status">
+    <span>Lọc nhóm tổng hợp</span>
+    <select name="status">
+      {% if attention_only %}
+        <option value="attention" {% if selected_status == "attention" %}selected{% endif %}>Tất cả cảnh báo</option>
+      {% else %}
+        <option value="all" {% if selected_status == "all" %}selected{% endif %}>Tất cả sinh viên</option>
+      {% endif %}
+      {% for status in status_options %}
+        {% if not (attention_only and status == "An toàn") %}
+          <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+  </label>
+  <button class="button button-primary" type="submit">Áp dụng lọc</button>
+  <a class="button button-quiet" href="{{ filter_action }}">Xóa bộ lọc</a>
+  <a class="button button-secondary" href="{{ export_action }}?course={{ selected_course|urlencode }}{% if selected_batch_id %}&amp;batch_id={{ selected_batch_id }}{% endif %}&amp;status={{ selected_status|urlencode }}&amp;q={{ query|urlencode }}">Xuất Excel</a>
+</form>
+
+{% if rows %}
+  <div class="table-scroll">
+    <table class="data-table analysis-table">
+      <thead>
+        <tr>
+          <th>Mã sinh viên</th>
+          <th>Họ và tên</th>
+          <th>Học phần</th>
+          <th>Vắng học</th>
+          <th>Điểm giữa kỳ</th>
+          <th>Chuyên cần</th>
+          <th>Điểm</th>
+          <th>Kết quả tổng hợp</th>
+          <th>Lý do</th>
+          <th>Gợi ý hỗ trợ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in rows %}
+          <tr class="risk-row-{{ student.status_style.css_class }}">
+            <td><a class="student-detail-link" href="{{ url_for('student_detail_page', batch_id=student._batch_id, student_id=student.student_id, course=student.course) }}">{{ student.student_id }}</a></td>
+            <td>{{ student.full_name }}</td>
+            <td>{{ student.course }}</td>
+            <td>{{ student.absence_count }}</td>
+            <td>{{ "%.2f"|format(student.midterm_score) }}</td>
+            <td><span class="risk-badge {{ risk_status_styles[student.attendance_status].css_class }}">{{ student.attendance_status }}</span></td>
+            <td><span class="risk-badge {{ risk_status_styles[student.score_status].css_class }}">{{ student.score_status }}</span></td>
+            <td><span class="risk-badge {{ student.status_style.css_class }}">{{ student.overall_status }}</span></td>
+            <td class="analysis-copy">{{ student.reasons|join(" ") }}</td>
+            <td class="analysis-copy">{{ student.suggestions|join(" ") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-caption">Đang hiển thị {{ rows|length }} hồ sơ phù hợp với bộ lọc.</p>
+{% else %}
+  <div class="empty-state">
+    <span class="empty-chart-icon">⌕</span>
+    {% if not dataset_name %}
+      <strong>Chưa có dữ liệu học phần</strong>
+      <p>Tải file Excel hợp lệ để bắt đầu phân tích.</p>
+      <a class="button button-primary" href="{{ url_for('upload_page') }}">Tải dữ liệu Excel</a>
+    {% elif attention_only and selected_status == "attention" and not query %}
+      <strong>Chưa có sinh viên thuộc diện cảnh báo</strong>
+      <p>Tất cả sinh viên đang ở nhóm an toàn theo các ngưỡng hiện tại.</p>
+    {% else %}
+      <strong>Không tìm thấy sinh viên phù hợp</strong>
+      <p>Thử thay đổi từ khóa tìm kiếm hoặc nhóm lọc.</p>
+    {% endif %}
+  </div>
+{% endif %}

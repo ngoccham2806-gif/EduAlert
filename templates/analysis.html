@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · PHÂN TÍCH HỌC TẬP</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="section-heading analysis-page-heading">
+        <div>
+          <span class="eyebrow">KẾT QUẢ TỪ DỮ LIỆU HỌC PHẦN</span>
+          <h2>{{ heading }}</h2>
+          <p class="muted">{{ description }}</p>
+          {% if dataset_name %}<p class="dataset-caption">Tệp đang phân tích: <strong>{{ dataset_name }}</strong></p>{% endif %}
+        </div>
+        <span class="status-pill {% if dataset_name %}status-success{% else %}status-neutral{% endif %}">
+          {% if dataset_name %}Dữ liệu đã phân tích{% else %}Chưa có dữ liệu{% endif %}
+        </span>
+      </div>
+
+      <article class="content-card analysis-results-card">
+        {% include "_analysis_table.html" %}
+      </article>
+      <div class="notice notice-info">
+        Kết quả chỉ hỗ trợ phát hiện trường hợp cần quan tâm, không phải kết luận chính thức về năng lực hoặc hoàn cảnh của sinh viên. Nhóm tổng hợp là loại trừ nhau; sinh viên vi phạm cả hai tiêu chí được tính một lần trong nhóm cảnh báo nghiêm trọng.
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}

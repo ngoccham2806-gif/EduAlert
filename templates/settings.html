@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · QUẢN TRỊ HỌC TẬP</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">BẢO MẬT TÀI KHOẢN</span>
+          <h2>Cấu hình máy chủ email</h2>
+          <p class="muted">Dùng Gmail cá nhân làm địa chỉ gửi; email đăng nhập giảng viên được quản lý độc lập.</p>
+        </div>
+        {% if smtp_config %}
+          <span class="status-pill status-success">Đã cấu hình trong phiên này</span>
+        {% else %}
+          <span class="status-pill status-neutral">Chưa cấu hình</span>
+        {% endif %}
+      </div>
+      <div class="settings-grid">
+        <article class="content-card settings-card">
+          <form method="post" class="settings-form" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="save">
+            <label>
+              <span>Gmail người gửi cảnh báo <b>*</b></span>
+              <input type="email" name="sender_email" required maxlength="254"
+                     pattern="[^@\s]+@gmail\.com"
+                     placeholder="ten.giangvien@gmail.com"
+                     title="Nhập Gmail cá nhân có đuôi @gmail.com"
+                     value="{{ smtp_config.sender_email if smtp_config else '' }}">
+            </label>
+            <div class="settings-inline">
+              <label>
+                <span>Máy chủ SMTP <b>*</b></span>
+                <input type="text" name="smtp_host" required maxlength="253"
+                       placeholder="smtp.gmail.com"
+                       value="{{ smtp_config.smtp_host if smtp_config else 'smtp.gmail.com' }}">
+              </label>
+              <label class="port-field">
+                <span>Cổng SMTP <b>*</b></span>
+                <input type="number" name="smtp_port" required min="1" max="65535"
+                       value="{{ smtp_config.smtp_port if smtp_config else 587 }}">
+              </label>
+            </div>
+            <label>
+              <span>Mật khẩu ứng dụng SMTP {% if not smtp_config %}<b>*</b>{% endif %}</span>
+              <input type="password" name="app_password" autocomplete="new-password"
+                     {% if not smtp_config %}required{% endif %}
+                     minlength="16" maxlength="32"
+                     placeholder="{% if smtp_config %}Để trống để giữ mật khẩu hiện tại{% else %}Nhập Google App Password 16 ký tự{% endif %}">
+            </label>
+            <p class="form-help">Kết nối dùng Gmail SMTP qua STARTTLS (smtp.gmail.com:587). Dùng Google App Password 16 ký tự, không dùng mật khẩu đăng nhập Gmail. Các dấu cách trong App Password sẽ được loại bỏ; mật khẩu không được hiển thị lại, ghi log, ghi file hoặc lưu cookie.</p>
+            <div class="button-row">
+              <button class="button button-primary" type="submit">Lưu cấu hình SMTP</button>
+            </div>
+          </form>
+          {% if smtp_config %}
+            <form method="post" class="clear-config-form" onsubmit="return confirm('Xóa cấu hình SMTP khỏi phiên làm việc?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="clear">
+              <button class="button button-secondary" type="submit">Xóa cấu hình khỏi phiên</button>
+            </form>
+          {% endif %}
+        </article>
+        <aside class="content-card settings-info-card">
+          <span class="info-card-icon">i</span>
+          <h3>Trước khi gửi email</h3>
+          <ul class="settings-checklist">
+            <li>Dùng Gmail cá nhân có đuôi @gmail.com làm địa chỉ người gửi cảnh báo.</li>
+            <li>Dùng máy chủ smtp.gmail.com, cổng 587 và STARTTLS.</li>
+            <li>Tạo Google App Password 16 ký tự và nhập App Password, không nhập mật khẩu đăng nhập Gmail.</li>
+            <li>Tải dữ liệu Excel, xem nội dung từng thư và xác nhận danh sách trước khi gửi.</li>
+          </ul>
+          <div class="notice notice-warning">
+            <strong>Không chia sẻ mật khẩu ứng dụng.</strong>
+            <span>Đăng xuất hoặc khởi động lại website sẽ xóa thông tin SMTP khỏi bộ nhớ.</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}

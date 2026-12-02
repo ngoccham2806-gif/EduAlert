@@ -1,0 +1,35 @@
+.streamlit/secrets.toml
+instance/
+.venv/
+.idea/
+__pycache__/
+*.py[cod]
+tests/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+*.log
+.env
+.env.*
+!.env.example
+sinh_vien.json
+
+# Uploaded workbooks and exported reports can contain student information.
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+*.csv
+
+# SQLite files, backups, and write-ahead logs.
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*

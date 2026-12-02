@@ -1,0 +1,22 @@
+<div class="sidebar-scrim" data-menu-close></div>
+<aside class="sidebar" data-sidebar>
+  <a class="brand-lockup sidebar-brand" href="{{ url_for('dashboard') }}">
+    <span class="brand-mark">E</span>
+    <span>EduAlert<small>HỖ TRỢ HỌC TẬP</small></span>
+  </a>
+  <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
+  <nav class="side-nav" aria-label="Điều hướng chính">
+    <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><span>⌂</span>Tổng quan</a>
+    <a class="nav-link {% if active_page == 'upload' %}active{% endif %}" href="{{ url_for('upload_page') }}"><span>⇧</span>Tải dữ liệu Excel</a>
+    <a class="nav-link {% if active_page == 'upload_history' %}active{% endif %}" href="{{ url_for('upload_history_page') }}"><span>◷</span>Lịch sử tải Excel</a>
+    <a class="nav-link {% if active_page == 'analysis' %}active{% endif %}" href="{{ url_for('analysis_page') }}"><span>⌕</span>Phân tích sinh viên</a>
+    <a class="nav-link {% if active_page == 'alerts' %}active{% endif %}" href="{{ url_for('alerts_page') }}"><span>⚑</span>Danh sách cảnh báo</a>
+    <a class="nav-link {% if active_page == 'email_review' %}active{% endif %}" href="{{ url_for('email_review_page') }}"><span>➤</span>Gửi email cảnh báo</a>
+    <a class="nav-link {% if active_page == 'email_history' %}active{% endif %}" href="{{ url_for('email_history_page') }}"><span>✉</span>Lịch sử gửi email</a>
+    <a class="nav-link {% if active_page == 'settings' %}active{% endif %}" href="{{ url_for('settings_page') }}"><span>⚙</span>Cài đặt tài khoản</a>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="footer-dot"></span>
+    <span>Quản lý cảnh báo học tập<small>Email chỉ gửi sau khi xác nhận</small></span>
+  </div>
+</aside>

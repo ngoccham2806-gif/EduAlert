@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · HỒ SƠ PHÂN TÍCH</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">CHI TIẾT PHÂN TÍCH</span>
+          <h2>{{ student.full_name }} <span class="muted">· {{ student.student_id }}</span></h2>
+          <p class="muted">{{ batch.filename }} · {{ batch.uploaded_at }} · {{ student.course }}</p>
+        </div>
+        <span class="risk-badge {{ student.status_style.css_class }}">{{ student.overall_status }}</span>
+      </div>
+      <div class="detail-grid">
+        <article class="content-card detail-card">
+          <h3>Thông tin học phần</h3>
+          <dl class="student-facts">
+            <div><dt>Mã sinh viên</dt><dd>{{ student.student_id }}</dd></div>
+            <div><dt>Họ và tên</dt><dd>{{ student.full_name }}</dd></div>
+            <div><dt>Email</dt><dd>{{ student.email }}</dd></div>
+            <div><dt>Học phần</dt><dd>{{ student.course }}</dd></div>
+            <div><dt>Số lần vắng</dt><dd>{{ student.absence_count }}</dd></div>
+            <div><dt>Điểm giữa kỳ</dt><dd>{{ "%.2f"|format(student.midterm_score) }}/10</dd></div>
+          </dl>
+        </article>
+        <article class="content-card detail-card">
+          <h3>Phân tích theo tiêu chí</h3>
+          <div class="detail-status-row">
+            <span>Chuyên cần</span><span class="risk-badge {{ risk_status_styles[student.attendance_status].css_class }}">{{ student.attendance_status }}</span>
+          </div>
+          <div class="detail-status-row">
+            <span>Điểm giữa kỳ</span><span class="risk-badge {{ risk_status_styles[student.score_status].css_class }}">{{ student.score_status }}</span>
+          </div>
+          <h4>Lý do</h4>
+          <ul class="detail-list">{% for reason in student.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+          <h4>Gợi ý hỗ trợ</h4>
+          <ul class="detail-list">{% for suggestion in student.suggestions %}<li>{{ suggestion }}</li>{% endfor %}</ul>
+        </article>
+      </div>
+      <div class="notice notice-info">Các ngưỡng cảnh báo chỉ hỗ trợ phát hiện trường hợp cần quan tâm, không phải kết luận chính thức về năng lực hoặc hoàn cảnh của sinh viên.</div>
+      <a class="button button-secondary detail-back-button" href="{{ url_for('analysis_page', batch_id=batch.id, course=student.course) }}">← Quay lại kết quả học phần</a>
+    </section>
+  </main>
+</div>
+{% endblock %}

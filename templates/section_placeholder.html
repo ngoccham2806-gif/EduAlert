@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · QUẢN TRỊ HỌC TẬP</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      <div class="section-heading">
+        <div><span class="eyebrow">KHU VỰC CHỨC NĂNG</span><h2>{{ heading }}</h2></div>
+        <span class="status-pill status-neutral">Đang xây dựng</span>
+      </div>
+      <article class="content-card placeholder-card">
+        <span class="placeholder-icon">✦</span>
+        <h3>{{ heading }}</h3>
+        <p>{{ description }}</p>
+        <p class="muted">Các chức năng chỉ được bật khi được triển khai và kiểm thử ở giai đoạn tiếp theo.</p>
+        <a class="button button-secondary" href="{{ url_for('dashboard') }}">Quay về tổng quan</a>
+      </article>
+    </section>
+  </main>
+</div>
+{% endblock %}

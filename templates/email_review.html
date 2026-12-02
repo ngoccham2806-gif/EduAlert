@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · QUẢN TRỊ HỌC TẬP</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">KIỂM TRA TRƯỚC KHI GỬI</span>
+          <h2>Danh sách người nhận cảnh báo</h2>
+          <p class="muted">Sinh viên an toàn luôn bị loại khỏi danh sách gửi.</p>
+        </div>
+        {% if smtp_config %}
+          <span class="status-pill status-success">Người gửi: {{ smtp_config.sender_email }}</span>
+        {% else %}
+          <a class="button button-secondary" href="{{ url_for('settings_page') }}">Cấu hình SMTP</a>
+        {% endif %}
+      </div>
+
+      <article class="content-card campaign-card">
+        {% if not dataset %}
+          <div class="empty-state">
+            <strong>Chưa có dữ liệu sinh viên</strong>
+            <p>Tải file Excel hợp lệ và phân tích dữ liệu trước khi lập danh sách gửi.</p>
+            <a class="button button-primary" href="{{ url_for('upload_page') }}">Tải dữ liệu Excel</a>
+          </div>
+        {% else %}
+          <form method="post" action="{{ url_for('email_review_page') }}" class="campaign-period-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>
+              <span>Học phần</span>
+              <select name="course" data-course-select>
+                <option value="">Tất cả học phần mới nhất</option>
+                {% for course in courses %}
+                  <option value="{{ course }}" {% if selected_course == course %}selected{% endif %}>{{ course }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% if selected_course %}
+              <label>
+                <span>Lần tải</span>
+                <select name="batch_id">
+                  <option value="">Bản mới nhất</option>
+                  {% for batch in batch_options %}
+                    <option value="{{ batch.id }}" {% if selected_batch_id|string == batch.id|string %}selected{% endif %}>{{ batch.filename }} · {{ batch.uploaded_at }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            {% endif %}
+            <label>
+              <span>Đợt cảnh báo <b>*</b></span>
+              <input type="text" name="alert_period" required maxlength="100"
+                     placeholder="Ví dụ: Giữa kỳ - tuần 8"
+                     value="{{ alert_period }}">
+            </label>
+            <button class="button button-secondary" type="submit">Xem danh sách người nhận</button>
+          </form>
+          <p class="form-help">Tên đợt dùng để chống gửi trùng cùng sinh viên, học phần và đợt cảnh báo. Dữ liệu: <strong>{{ dataset.filename }}</strong> · {{ dataset.records|length }} sinh viên.</p>
+
+          {% if alert_period %}
+            {% if not review_rows %}
+              <div class="empty-state compact-empty">
+                <strong>Không có sinh viên cần nhận cảnh báo</strong>
+                <p>Tất cả sinh viên hiện thuộc nhóm an toàn hoặc file chưa có bản ghi.</p>
+              </div>
+            {% else %}
+              <form method="post" action="{{ url_for('send_alert_emails') }}"
+                    onsubmit="return confirm('Bạn xác nhận gửi email thật đến các sinh viên đã chọn?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="confirm_send" value="yes">
+                <input type="hidden" name="alert_period" value="{{ alert_period }}">
+                <input type="hidden" name="course" value="{{ selected_course }}">
+                <input type="hidden" name="batch_id" value="{{ selected_batch_id }}">
+                <input type="hidden" name="dataset_fingerprint" value="{{ dataset_fingerprint }}">
+                <div class="review-summary">
+                  <strong>{{ review_rows|length }}</strong>
+                  <span>sinh viên cần cảnh báo</span>
+                  <span class="muted">· Đợt: {{ alert_period }}</span>
+                </div>
+                <div class="table-scroll">
+                  <table class="data-table review-table">
+                    <thead>
+                      <tr>
+                        <th>Chọn</th><th>Sinh viên</th><th>Người nhận</th>
+                        <th>Mức cảnh báo</th><th>Nội dung email</th><th>Lịch sử đợt này</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for row in review_rows %}
+                        <tr>
+                          <td>
+                            <input class="recipient-checkbox" type="checkbox"
+                                   name="{% if row.previous %}resend_student_ids{% else %}student_ids{% endif %}"
+                                   value="{{ row.recipient_key }}"
+                                   {% if not row.previous %}checked{% endif %}
+                                   {% if row.placeholder_email %}disabled{% endif %}
+                                   aria-label="Chọn {{ row.full_name }}">
+                          </td>
+                          <td><strong>{{ row.full_name }}</strong><small class="cell-subtext">{{ row.student_id }}</small></td>
+                          <td>{{ row.email }}</td>
+                          <td><span class="risk-badge {{ row.status_style.css_class }}">{{ row.overall_status }}</span></td>
+                          <td>
+                            <details class="email-preview-details">
+                              <summary>{{ row.subject }}</summary>
+                              <pre>{{ row.body }}</pre>
+                            </details>
+                            <small class="cell-subtext">Vắng {{ row.absence_count }} buổi · Điểm giữa kỳ {{ "%.2f"|format(row.midterm_score) }}</small>
+                          </td>
+                          <td>
+                            {% if row.placeholder_email %}
+                              <span class="risk-badge risk-yellow">Email dữ liệu thử nghiệm, không gửi</span>
+                            {% elif row.previous %}
+                              <span class="risk-badge {% if row.previous.delivery_status == 'sent' %}risk-safe{% elif row.previous.delivery_status == 'sending' %}risk-yellow{% else %}risk-red{% endif %}">
+                                {% if row.previous.delivery_status == 'sent' %}Đã gửi{% elif row.previous.delivery_status == 'sending' %}Đang xử lý{% else %}Gửi thất bại{% endif %}
+                              </span>
+                              <small class="cell-subtext">Lần {{ row.previous.attempt_number }}{% if row.previous.sent_at %} · {{ row.previous.sent_at }}{% endif %}</small>
+                              {% if row.previous.reason %}<small class="cell-subtext">{{ row.previous.reason }}</small>{% endif %}
+                              <small class="cell-subtext">Chọn ô để chủ động gửi lại.</small>
+                            {% else %}
+                              <span class="muted">Chưa gửi trong đợt này</span>
+                            {% endif %}
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="notice notice-warning">
+                  <strong>Gửi email thật</strong>
+                  <span>Chỉ các ô được chọn mới nhận email. Người đã có lịch sử mặc định không được chọn; đánh dấu lại là xác nhận gửi lại. Hãy xem kỹ nội dung thư trước khi xác nhận.</span>
+                </div>
+                <div class="review-submit-row">
+                  <span class="form-help">Kết nối SMTP dùng STARTTLS; trạng thái từng người nhận sẽ được lưu vào SQLite.</span>
+                  <button class="button button-primary" type="submit" {% if not smtp_config %}disabled{% endif %}>Xác nhận và gửi email</button>
+                </div>
+              </form>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </article>
+    </section>
+  </main>
+</div>
+{% endblock %}

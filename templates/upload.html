@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Tải dữ liệu Excel · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · DỮ LIỆU HỌC PHẦN</span>
+        <h1 class="topbar-title">Tải dữ liệu Excel</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="section-heading upload-heading">
+        <div>
+          <span class="eyebrow">NHẬP DANH SÁCH HỌC PHẦN</span>
+          <h2>Tải lên và kiểm tra dữ liệu sinh viên</h2>
+          <p class="muted">Chọn tệp Excel, kiểm tra ánh xạ cột, rồi xem trước các dòng hợp lệ.</p>
+        </div>
+        {% if records %}
+          <span class="status-pill status-success">{{ records|length }} dòng hợp lệ</span>
+        {% else %}
+          <span class="status-pill status-neutral">Chưa có dữ liệu xem trước</span>
+        {% endif %}
+      </div>
+
+      <div class="upload-layout">
+        <div class="upload-main-column">
+          <article class="content-card upload-card">
+            <div class="upload-card-heading">
+              <span class="upload-step">01</span>
+              <div>
+                <h3>Chọn tệp Excel</h3>
+                <p class="muted">Hỗ trợ .xlsx và .xlsm · Kích thước tối đa 10 MB</p>
+              </div>
+            </div>
+            <form method="post" action="{{ url_for('upload_excel') }}" enctype="multipart/form-data" class="file-upload-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="upload">
+              <label class="file-drop-zone" for="excel-file">
+                <span class="file-drop-icon">⇧</span>
+                <strong>Chọn file từ máy tính</strong>
+                <span>Chọn một workbook Excel chứa dữ liệu của một học phần.</span>
+                <input id="excel-file" name="excel_file" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" required>
+              </label>
+              <div class="upload-submit-row">
+                <span class="muted">File gốc không bị sửa; dữ liệu đã xác nhận sẽ được lưu vào SQLite của tài khoản bạn.</span>
+                <button class="button button-primary" type="submit">Đọc tiêu đề Excel <span>→</span></button>
+              </div>
+            </form>
+          </article>
+
+          {% if pending_upload %}
+          <article class="content-card mapping-card">
+            <div class="upload-card-heading">
+              <span class="upload-step upload-step-lilac">02</span>
+              <div>
+                <h3>Kiểm tra và ánh xạ cột</h3>
+                <p class="muted">Tệp: <strong>{{ pending_upload.filename }}</strong></p>
+              </div>
+            </div>
+
+            {% if upload_errors %}
+              <div class="validation-errors" role="alert">
+                <strong>Chưa thể xác nhận dữ liệu ({{ upload_errors|length }} vấn đề)</strong>
+                <ul>
+                  {% for issue in upload_errors %}
+                    <li>
+                      <span>Dòng {{ issue.row }}</span>
+                      <strong>{{ issue.field }}</strong>
+                      <span>{{ issue.message }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('upload_excel') }}" class="sheet-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="sheet">
+              <div class="sheet-picker">
+                <label for="sheet-name">Trang tính trong workbook</label>
+                <select id="sheet-name" name="sheet_name">
+                  {% for sheet in pending_upload.sheets %}
+                    <option value="{{ sheet }}" {% if (selected_sheet or pending_upload.selected_sheet) == sheet %}selected{% endif %}>{{ sheet }}</option>
+                  {% endfor %}
+                </select>
+                <small class="muted">Chọn sheet rồi nạp lại tiêu đề để ánh xạ đúng các cột của sheet đó.</small>
+                <button class="button button-secondary" type="submit">Nạp cột từ sheet</button>
+              </div>
+            </form>
+
+            <form method="post" action="{{ url_for('upload_excel') }}" class="mapping-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="map">
+              <input type="hidden" name="sheet_name" value="{{ selected_sheet or pending_upload.selected_sheet }}">
+              <div class="mapping-grid">
+                {% for field, definition in excel_fields.items() %}
+                  <label class="mapping-field" for="column-{{ field }}">
+                    <span>{{ definition.label }} <b>*</b></span>
+                    <select id="column-{{ field }}" name="column_{{ field }}" required>
+                      <option value="">-- Chọn cột Excel --</option>
+                      {% for column in pending_upload.columns %}
+                        <option value="{{ column }}" {% if column_mapping.get(field) == column %}selected{% endif %}>{{ column }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                {% endfor %}
+              </div>
+              <div class="upload-submit-row">
+                <span class="muted">Chỉ dữ liệu hợp lệ mới được giữ làm bản xem trước.</span>
+                <button class="button button-primary" type="submit">Kiểm tra và xem dữ liệu <span>→</span></button>
+              </div>
+            </form>
+          </article>
+          {% endif %}
+
+          {% if records %}
+          <article class="content-card preview-card">
+            <div class="preview-heading">
+              <div>
+                <span class="eyebrow">BẢN XEM TRƯỚC ĐÃ KIỂM TRA</span>
+                <h3>{{ dataset_name }} <span class="course-chip">{{ dataset_sheet }}</span></h3>
+                <p class="muted">Hiển thị {{ records|length }} dòng; dữ liệu gốc không bị thay đổi.</p>
+              </div>
+              <form method="post" action="{{ url_for('upload_excel') }}" data-confirm-clear>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="clear">
+                <button class="button button-quiet" type="submit">Xóa bản xem trước</button>
+              </form>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã sinh viên</th>
+                    <th>Họ và tên</th>
+                    <th>Email sinh viên</th>
+                    <th>Học phần</th>
+                    <th>Số lần vắng</th>
+                    <th>Điểm giữa kỳ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for record in records %}
+                    <tr>
+                      <td>{{ record.student_id }}</td>
+                      <td>{{ record.full_name }}</td>
+                      <td>{{ record.email }}</td>
+                      <td>{{ record.course }}</td>
+                      <td>{{ record.absence_count }}</td>
+                      <td>{{ "%.2f"|format(record.midterm_score) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </article>
+          {% endif %}
+        </div>
+
+        <aside class="content-card upload-info-card">
+          <span class="info-card-icon">i</span>
+          <h3>Trường dữ liệu yêu cầu</h3>
+          <p class="muted">Mỗi file tương ứng một học phần. Hãy đảm bảo mỗi sinh viên chỉ xuất hiện một lần trong file.</p>
+          <ul class="required-field-list">
+            {% for definition in excel_fields.values() %}
+              <li><span>✓</span>{{ definition.label }}</li>
+            {% endfor %}
+          </ul>
+          <div class="notice notice-info">
+            Điểm giữa kỳ được kiểm tra trong khoảng 0–10; số lần vắng phải là số nguyên không âm. Bước này chỉ đọc và hiển thị dữ liệu, chưa phân loại hoặc gửi email.
+          </div>
+          <div class="notice notice-warning">
+            Dữ liệu đã xác nhận được lưu bền vững trong SQLite và phân vùng theo tài khoản giảng viên. File gốc và <code>sinh_vien.json</code> không bị thay đổi.
+          </div>
+          <a class="button button-secondary" href="{{ url_for('upload_history_page') }}">Xem lịch sử tải Excel</a>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}

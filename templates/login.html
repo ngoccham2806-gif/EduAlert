@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng nhập · EduAlert{% endblock %}
+
+{% block body %}
+<main class="login-layout">
+  <section class="login-brand">
+    <a class="brand-lockup" href="{{ url_for('login') }}" aria-label="EduAlert">
+      <span class="brand-mark">E</span>
+      <span>EduAlert</span>
+    </a>
+    <div class="login-brand-copy">
+      <span class="eyebrow eyebrow-light">NỀN TẢNG HỖ TRỢ HỌC TẬP</span>
+      <h1>Đồng hành cùng<br>mỗi hành trình học tập.</h1>
+      <p>Không gian dành cho giảng viên theo dõi tín hiệu học tập và kết nối sinh viên với hỗ trợ phù hợp.</p>
+    </div>
+    <p class="brand-footnote">Công cụ hỗ trợ phát hiện sớm · Không thay thế đánh giá chuyên môn</p>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <span class="eyebrow">KHU VỰC GIẢNG VIÊN</span>
+      <h2>Chào mừng trở lại</h2>
+      <p class="muted">Đăng nhập bằng tài khoản EduAlert của bạn.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if not credentials_configured %}
+        <div class="notice notice-warning">
+          <strong>Chưa cấu hình tài khoản đăng nhập.</strong>
+          <span>Trên Windows PowerShell, đặt biến môi trường
+            <code>EDUALERT_TEACHER_EMAIL</code>,
+            <code>EDUALERT_TEACHER_NAME</code> và
+            <code>EDUALERT_TEACHER_PASSWORD</code>.</span>
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('login') }}" class="login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="email">Địa chỉ email</label>
+        <input id="email" name="email" type="email" autocomplete="username"
+               placeholder="Nhập địa chỉ email của bạn"
+               pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
+               maxlength="254" required autofocus>
+        <label for="password">Mật khẩu</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button button-primary button-wide" type="submit">Đăng nhập</button>
+      </form>
+      <p class="login-security">Phiên đăng nhập được quản lý bằng cookie bảo vệ của Flask.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}

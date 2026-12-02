@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · DỮ LIỆU ĐÃ LƯU</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">CÁC LẦN TẢI ĐÃ XÁC NHẬN</span>
+          <h2>Chọn dữ liệu cũ để xem lại</h2>
+          <p class="muted">Dữ liệu được lưu riêng theo tài khoản và vẫn còn sau khi website khởi động lại.</p>
+        </div>
+        <a class="button button-primary" href="{{ url_for('upload_page') }}">Tải Excel mới</a>
+      </div>
+      <article class="content-card history-card">
+        {% if history %}
+          <div class="table-scroll">
+            <table class="data-table history-table">
+              <thead>
+                <tr><th>Ngày tải</th><th>Tệp và sheet</th><th>Số hồ sơ</th><th>Học phần</th><th>Tác vụ</th></tr>
+              </thead>
+              <tbody>
+                {% for batch in history %}
+                  <tr>
+                    <td>{{ batch.uploaded_at }}</td>
+                    <td><strong>{{ batch.filename }}</strong><small class="cell-subtext">{{ batch.sheet_name }}</small></td>
+                    <td>{{ batch.record_count }}</td>
+                    <td>
+                      {% for course in batch.courses %}
+                        <span class="course-chip">{{ course }}</span>
+                      {% endfor %}
+                    </td>
+                    <td>
+                      {% for course in batch.courses %}
+                        <a class="button button-secondary history-course-link"
+                           href="{{ url_for('analysis_page', batch_id=batch.id, course=course) }}">Xem {{ course }}</a>
+                      {% endfor %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="table-caption">Đang hiển thị tối đa 100 lần tải gần nhất của tài khoản hiện tại.</p>
+        {% else %}
+          <div class="empty-state">
+            <strong>Chưa có lần tải Excel nào</strong>
+            <p>Sau khi xác nhận ánh xạ dữ liệu Excel, bản ghi và kết quả phân tích sẽ được lưu tại đây.</p>
+            <a class="button button-primary" href="{{ url_for('upload_page') }}">Tải dữ liệu Excel</a>
+          </div>
+        {% endif %}
+      </article>
+    </section>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · EduAlert{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-menu-toggle>☰</button>
+      <div>
+        <span class="eyebrow">EDUALERT · QUẢN TRỊ HỌC TẬP</span>
+        <h1 class="topbar-title">{{ page_title }}</h1>
+      </div>
+      <div class="user-chip">
+        <span class="avatar">{{ teacher[:1]|upper }}</span>
+        <span><strong>{{ teacher }}</strong><small>Giảng viên</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-quiet" type="submit">Đăng xuất</button>
+        </form>
+      </div>
+    </header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">NHẬT KÝ GỬI THƯ</span>
+          <h2>Lịch sử gửi email cảnh báo</h2>
+          <p class="muted">Hiển thị tối đa 500 lượt gửi gần nhất; mỗi lần gửi lại được ghi thành một lượt riêng.</p>
+        </div>
+        <a class="button button-primary" href="{{ url_for('email_review_page') }}">Lập danh sách gửi</a>
+      </div>
+      <article class="content-card history-card">
+        {% if history %}
+          <div class="table-scroll">
+            <table class="data-table history-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th><th>Sinh viên</th><th>Học phần / đợt</th>
+                  <th>Mức cảnh báo</th><th>Người nhận</th><th>Trạng thái</th>
+                  <th>Chủ đề / lỗi</th><th>Lượt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in history %}
+                  <tr>
+                    <td>{{ row.sent_at }}</td>
+                    <td><strong>{{ row.full_name }}</strong><small class="cell-subtext">{{ row.student_id }}</small></td>
+                    <td>{{ row.course }}<small class="cell-subtext">{{ row.alert_period }}</small></td>
+                    <td><span class="risk-badge {{ risk_status_styles[row.overall_status].css_class }}">{{ row.overall_status }}</span></td>
+                    <td>{{ row.recipient_email }}</td>
+                    <td>
+                      <span class="risk-badge {% if row.delivery_status == 'sent' %}risk-safe{% elif row.delivery_status == 'sending' %}risk-yellow{% else %}risk-red{% endif %}">
+                        {% if row.delivery_status == 'sent' %}Thành công{% elif row.delivery_status == 'sending' %}Đang xử lý{% else %}Thất bại{% endif %}
+                      </span>
+                    </td>
+                    <td>{{ row.reason or row.subject }}</td>
+                    <td>{{ row.attempt_number }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <strong>Chưa có lịch sử gửi email</strong>
+            <p>Sau khi giảng viên xác nhận gửi cảnh báo, kết quả từng người nhận sẽ xuất hiện tại đây.</p>
+            <a class="button button-secondary" href="{{ url_for('email_review_page') }}">Xem danh sách cảnh báo</a>
+          </div>
+        {% endif %}
+      </article>
+    </section>
+  </main>
+</div>
+{% endblock %}

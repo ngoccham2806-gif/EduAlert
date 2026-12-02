@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: edualert
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn web_app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
+    healthCheckPath: /login
+    disk:
+      name: edualert-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: EDUALERT_SECRET_KEY
+        generateValue: true
+      - key: EDUALERT_TEACHER_EMAIL
+        sync: false
+      - key: EDUALERT_TEACHER_NAME
+        value: Đặng Chúc An
+      - key: EDUALERT_TEACHER_PASSWORD
+        sync: false
+      - key: EDUALERT_SESSION_COOKIE_SECURE
+        value: "true"
+      - key: EDUALERT_DATA_DB
+        value: /var/data/edualert_data.sqlite3
+      - key: EDUALERT_EMAIL_HISTORY_DB
+        value: /var/data/email_history.sqlite3
