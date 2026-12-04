@@ -32,6 +32,10 @@ import email_history
 import email_service
 import data_store
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 EXCEL_FIELDS = {
     "student_id": {
@@ -408,7 +412,11 @@ def create_app(test_config=None):
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("EDUALERT_SECRET_KEY") or secrets.token_hex(32),
         TEACHER_EMAIL=os.environ.get("EDUALERT_TEACHER_EMAIL", ""),
-        TEACHER_NAME=os.environ.get("EDUALERT_TEACHER_NAME", "Đặng Chúc An"),
+        TEACHER_NAME=(
+            "Đặng Chúc An"
+            if os.environ.get("EDUALERT_TEACHER_NAME", "Đặng Chúc An").strip() in {"", "Đặng Chc An"}
+            else os.environ.get("EDUALERT_TEACHER_NAME", "Đặng Chúc An").strip()
+        ),
         TEACHER_PASSWORD=os.environ.get("EDUALERT_TEACHER_PASSWORD", ""),
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,

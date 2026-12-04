@@ -9,3 +9,4 @@ gunicorn>=23,<24; platform_system != "Windows"
 streamlit>=1.40,<2
 plotly>=5,<7
 xlrd>=2,<3
+python-dotenv

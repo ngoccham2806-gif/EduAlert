@@ -1,24 +1,198 @@
 # EduAlert
 
-EduAlert is a teacher-facing early-warning website for reviewing attendance and midterm-score data by course. The Flask website reads Excel files, applies the project's illustrative risk rules, stores confirmed uploads and email history in SQLite, and supports reviewing or exporting analyzed results.
+vEduAlert là ứng dụng web dùng Flask dành cho giảng viên để hỗ trợ theo dõi nguy cơ học tập dựa trên số lần vắng học và điểm thi giữa kỳ. Chương trình đọc dữ liệu Excel, kiểm tra dữ liệu đầu vào, phân loại mức độ cần quan tâm và hỗ trợ xem trước, xuất danh sách hoặc gửi email cảnh báo cho sinh viên.
 
-Risk rules are decision-support examples, not official conclusions about a student's ability or circumstances:
+> Đây là công cụ hỗ trợ dự báo và theo dõi. **Nguy cơ cấm thi hoặc nguy cơ học lại không đồng nghĩa với kết luận cấm thi/học lại chính thức**. Quyết định chính thức phải dựa trên quy chế của cơ sở đào tạo, dữ liệu xác minh đầy đủ và thẩm quyền của bộ phận phụ trách.
 
-- Attendance: 0–1 absences is safe, 2 is yellow, and 3 or more is red.
-- Midterm score: below 3 indicates retake risk, 3 to below 5 indicates exam-ban risk, and 5 or more is safe.
-- A student violating both attendance and score criteria is counted once as **Cảnh báo nghiêm trọng**.
+## 1. Giới thiệu chương trình và bài toán cần giải quyết
 
-## Requirements
+Trong quá trình học tập, sinh viên có thể gặp khó khăn về chuyên cần hoặc kết quả giữa kỳ. Việc theo dõi thủ công trên nhiều bảng Excel, đánh giá từng sinh viên và liên hệ kịp thời có thể tốn thời gian và dễ bỏ sót trường hợp cần hỗ trợ.
 
-- Python 3.10 or later.
-- Windows PowerShell or another terminal.
-- Packages in `requirements.txt`.
+EduAlert giải quyết bài toán bằng cách:
 
-The test workbook uses fictional names and reserved test email addresses. Automated tests use a mock SMTP server and never connect to a real email server.
+- tập trung dữ liệu chuyên cần và điểm thi giữa kỳ theo từng học phần;
+- áp dụng các ngưỡng phân loại minh bạch, có thể đối chiếu;
+- hiển thị lý do và gợi ý hỗ trợ cho từng sinh viên;
+- lưu các lần tải dữ liệu và lịch sử gửi email theo tài khoản giảng viên;
+- hỗ trợ gửi email hàng loạt sau khi giảng viên xem trước và xác nhận.
 
-## Install on Windows
+## 2. Mục tiêu và đối tượng sử dụng
 
-Open PowerShell in the project directory:
+### Mục tiêu
+
+- hỗ trợ giảng viên phát hiện sớm sinh viên cần trao đổi hoặc hỗ trợ;
+- cung cấp cái nhìn tổng hợp theo từng lần tải hoặc từng học phần;
+- giảm công sức tổng hợp và tìm kiếm trong Excel;
+- lưu lại lịch sử dữ liệu và lịch sử gửi email để kiểm tra;
+- giúp giảng viên chủ động theo dõi kết quả học tập trong chương trình Quản lý giáo dục.
+
+### Đối tượng sử dụng
+
+- giảng viên phụ trách học phần;
+- cán bộ học vụ hoặc quản lý giáo dục khi được cấp tài khoản sử dụng;
+- sinh viên là người nhận thông tin hỗ trợ cảnh báo qua email.
+
+Ứng dụng hiện phân quyền ở mức tài khoản giảng viên được cấu hình trong môi trường chạy chương trình. Chưa có cơ chế quản trị hệ thống hoàn chỉnh, phân vai trò hành chính hoặc đăng ký tài khoản tự động.
+
+## 3. Các chức năng chính
+
+### Đăng nhập dành cho giảng viên
+
+- đăng nhập bằng email và mật khẩu được cấu hình qua biến môi trường;
+- hỗ trợ một tài khoản hoặc một danh sách tài khoản;
+- đăng xuất có cơ chế kiểm tra CSRF;
+- dữ liệu tải và lịch sử email được truy vấn theo tài khoản đang đăng nhập;
+- mỗi phiên có chuỗi CSRF riêng và kiểm tra đăng nhập cho các trang quản trị.
+
+### Tải dữ liệu sinh viên bằng Excel
+
+- nhận file `.xlsx` hoặc `.xlsm`;
+- giới hạn dung lượng 10 MB và tối đa 10.000 dòng dữ liệu trong một sheet;
+- đọc danh sách sheet và tiêu đề cột;
+- tự gợi ý ánh xạ nếu tên cột phù hợp với bí danh đã biết;
+- cho phép giảng viên tự chọn cột cho từng trường;
+- hiển thị lỗi theo dòng khi dữ liệu không hợp lệ;
+- lưu lần tải hợp lệ vào SQLite sau khi xác nhận.
+
+Trường bắt buộc:
+
+1. Mã sinh viên
+2. Họ và tên
+3. Email sinh viên
+4. Tên học phần
+5. Số lần vắng học
+6. Điểm thi giữa kỳ
+
+Mỗi mã sinh viên không được trùng trong cùng một sheet. Số lần vắng phải là số nguyên không âm. Điểm giữa kỳ phải nằm trong khoảng 0–10.
+
+### Phân tích chuyên cần và điểm thi giữa kỳ
+
+Ứng dụng phân loại độc lập theo hai tiêu chí; các mốc 3 và 5 trong bảng sau được kiểm tra theo điều kiện nghiêm ngặt của code:
+
+| Tiêu chí | Điều kiện | Trạng thái |
+|---|---|---|
+| Chuyên cần | `0–1` lần vắng | An toàn |
+| Chuyên cần | Chính xác `2` lần vắng | Cảnh báo vàng |
+| Chuyên cần | Từ `3` lần vắng trở lên | Cảnh báo đỏ |
+| Điểm giữa kỳ | `0 ≤ điểm < 3` | Nguy cơ học lại |
+| Điểm giữa kỳ | `3 ≤ điểm < 5` | Nguy cơ cấm thi |
+| Điểm giữa kỳ | `5 ≤ điểm ≤ 10` | An toàn |
+
+Sau đó, chương trình xếp sinh viên vào **một nhóm tổng hợp duy nhất**:
+
+- không vi phạm tiêu chí nào: **An toàn**;
+- chỉ vi phạm chuyên cần: **Cảnh báo vàng** hoặc **Cảnh báo đỏ**;
+- chỉ vi phạm điểm: **Nguy cơ học lại** hoặc **Nguy cơ cấm thi**;
+- vi phạm cả chuyên cần lẫn điểm: **Cảnh báo nghiêm trọng**.
+
+Các mức trên là quy tắc minh họa trong mã nguồn để hỗ trợ cảnh báo sớm, không phải kết quả xét cấm thi/học lại chính thức của nhà trường.
+
+### Phát hiện sinh viên cần quan tâm
+
+- trang Phân tích sinh viên hiển thị toàn bộ kết quả;
+- trang Danh sách cảnh báo chỉ hiển thị sinh viên không thuộc nhóm An toàn;
+- có thể lọc theo mức cảnh báo, học phần, lần tải, mã sinh viên hoặc họ tên;
+- có trang chi tiết cho từng sinh viên;
+- có thể xuất danh sách cảnh báo hiện tại ra file Excel.
+
+### Gửi email cảnh báo theo quy trình xác nhận
+
+- cấu hình SMTP trong trang Cài đặt tài khoản;
+- xem trước người nhận, mức cảnh báo và nội dung thư;
+- loại sinh viên thuộc nhóm An toàn khỏi danh sách;
+- không gửi đến địa chỉ miền `.invalid`, trong đó có `example.invalid`;
+- giảng viên nhập đợt cảnh báo, chủ động chọn từng người nhận và xác nhận thao tác gửi;
+- gửi qua SMTP bằng STARTTLS;
+- ghi trạng thái gửi thành công hoặc thất bại theo từng sinh viên.
+
+Việc tải hoặc phân tích file Excel **không tự động gửi email**. Chỉ khi giảng viên vào trang xem trước, chọn người nhận và xác nhận gửi thì chương trình mới thực hiện kết nối SMTP và ghi lượt gửi.
+
+Email hiện được tạo riêng cho các mức Cảnh báo vàng, Cảnh báo đỏ, Nguy cơ học lại, Nguy cơ cấm thi và Cảnh báo nghiêm trọng. Nội dung nhấn mạnh việc trao đổi và hỗ trợ; thư không tuyên bố kết luận chính thức.
+
+### Theo dõi lịch sử gửi email
+
+- lưu lịch sử trong SQLite riêng;
+- ghi trạng thái `sending`, `sent` hoặc `failed`;
+- ghi số lần gửi, người gửi, người nhận, học phần, đợt cảnh báo và lý do thất bại;
+- chống gửi trùng trong cùng tài khoản giảng viên, học phần, đợt cảnh báo và mã sinh viên;
+- cho phép chủ động gửi lại bằng một ô lựa chọn riêng;
+- trang tổng quan thống kê số lượt thành công/thất bại từ lịch sử.
+
+## 4. Quy trình hoạt động của chương trình
+
+1. Giảng viên đăng nhập bằng tài khoản đã cấu hình.
+2. Tải file Excel dữ liệu sinh viên.
+3. Chọn sheet và ánh xạ sáu cột bắt buộc.
+4. Hệ thống kiểm tra trùng mã, email, số lần vắng, điểm giữa kỳ và các trường bắt buộc.
+5. Chỉ khi dữ liệu hợp lệ, lần tải được lưu vào SQLite và đưa vào phần xem trước.
+6. Giảng viên chọn học phần, lần tải, mức cảnh báo hoặc từ khóa tìm kiếm để xem phân tích.
+7. Giảng viên xem chi tiết, xuất danh sách hoặc chuẩn bị gửi email.
+8. Cấu hình SMTP, nhập tên đợt cảnh báo và xem trước nội dung thư.
+9. Giảng viên chủ động chọn người nhận và xác nhận gửi.
+10. Kết quả từng lượt gửi được ghi trong lịch sử và hiển thị tại trang quản trị.
+
+## 5. Công nghệ sử dụng
+
+- Python;
+- Flask 3.x để xây dựng ứng dụng web;
+- Pandas và OpenPyXL để đọc, kiểm tra và xuất Excel;
+- SQLite để lưu lần tải dữ liệu và lịch sử email;
+- Jinja2 trong các template HTML;
+- CSS và JavaScript cho giao diện;
+- SMTP với STARTTLS để gửi email;
+- Gunicorn khi triển khai trên Linux/Render;
+- Streamlit, Plotly và xlrd hiện có trong `requirements.txt` cho các ứng dụng hoặc tập tin Python cũ trong workspace, không phải phần bắt buộc của luồng Flask EduAlert chính.
+
+Phiên bản phụ thuộc được khai báo trong `requirements.txt`.
+
+## 6. Cấu trúc thư mục dự án
+
+```text
+.
+├── web_app.py             # Ứng dụng Flask, route, quy tắc phân loại và quy trình gửi
+├── data_store.py          # Lưu và truy vấn các lần tải Excel bằng SQLite
+├── email_history.py       # Lưu lịch sử, khóa gửi trùng và thống kê email
+├── email_service.py       # Tạo nội dung email và gửi qua SMTP STARTTLS
+├── requirements.txt       # Các thư viện Python
+├── render.yaml            # Cấu hình Blueprint triển khai Render
+├── sinh_vien.json         # Dữ liệu cũ; không bắt buộc và Flask hiện tại không đọc
+├── instance/              # SQLite được tạo tự động cho website
+├── templates/             # Giao diện Jinja2
+├── static/
+│   ├── css/style.css      # Định dạng giao diện
+│   └── js/app.js          # Điều khiển giao diện phía trình duyệt
+├── tests/                 # Kiểm thử tự động và workbook dữ liệu thử nghiệm
+└── README.md
+```
+
+`sinh_vien.json` thuộc dữ liệu hoặc luồng cũ của dự án; ứng dụng Flask EduAlert hiện tại lưu dữ liệu Excel vào SQLite thay vì đọc file này. Vì vậy, `sinh_vien.json` không bắt buộc để cài đặt hoặc khởi chạy Flask và không cần đưa lên GitHub, đặc biệt nếu file chứa tên, email hoặc dữ liệu cá nhân. Khi dùng GitHub, chỉ đưa mã nguồn, tài liệu và dữ liệu thử nghiệm không chứa thông tin thật.
+
+Các route chính của website:
+
+- `/login`, `/logout`: đăng nhập và đăng xuất;
+- `/dashboard`: tổng quan;
+- `/upload`, `/upload-history`: tải và xem lịch sử Excel;
+- `/analysis`, `/alerts`: phân tích và danh sách cảnh báo;
+- `/export-alerts.xlsx`: xuất danh sách cảnh báo;
+- `/student/<batch_id>/<student_id>`: chi tiết sinh viên;
+- `/email-review`, `/email-send`: xem trước và gửi email;
+- `/email-history`: lịch sử gửi;
+- `/settings`: cấu hình SMTP cho phiên làm việc.
+
+## 7. Hướng dẫn cài đặt trên máy tính mới
+
+### Yêu cầu
+
+- Python và `pip`;
+- Windows PowerShell hoặc terminal tương thích;
+- `openpyxl` được cài qua `requirements.txt` để đọc workbook Excel;
+- trình duyệt web.
+
+Mã nguồn không khai báo rõ một phiên bản Python bắt buộc trong `requirements.txt`. Nên sử dụng môi trường Python ổn định và thử nghiệm ứng dụng trước khi triển khai.
+
+### Tạo môi trường ảo
+
+Mở PowerShell tại thư mục dự án:
 
 ```powershell
 py -3 -m venv .venv
@@ -27,131 +201,183 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Gunicorn is included only for non-Windows installs because it is the production
-WSGI server used by Render. Local Windows development continues to use Flask's
-development server as shown below.
-
-If PowerShell prevents environment activation, run Python through the environment directly:
+Nếu PowerShell không cho kích hoạt môi trường ảo:
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## Configure teacher login
+Nếu chính sách PowerShell chặn lệnh kích hoạt, có thể không kích hoạt môi trường và chạy trực tiếp bằng đường dẫn `.\.venv\Scripts\python.exe`.
 
-For one teacher account, set credentials in the same PowerShell window used to start the site:
+### Cấu hình biến môi trường
+
+Tài khoản giảng viên được cấu hình trước khi khởi động ứng dụng.
+
+#### Một tài khoản giảng viên
 
 ```powershell
-$env:EDUALERT_SECRET_KEY = "replace-with-a-long-random-secret"
-$env:EDUALERT_TEACHER_EMAIL = "teacher@tc.gmail.com"
-$env:EDUALERT_TEACHER_NAME = "Đặng Chúc An"
-$env:EDUALERT_TEACHER_PASSWORD = "choose-a-strong-password"
+$env:EDUALERT_SECRET_KEY = "thay-bang-chuoi-ngau-nhien-dai-va-rieng"
+$env:EDUALERT_TEACHER_EMAIL = "giangvien@example.com"
+$env:EDUALERT_TEACHER_PASSWORD = "thay-bang-mat-khau-manh"
+$env:EDUALERT_TEACHER_NAME = "Tên giảng viên"
+```
+
+#### Nhiều tài khoản giảng viên
+
+```powershell
+$env:EDUALERT_SECRET_KEY = "thay-bang-chuoi-ngau-nhien-dai-va-rieng"
+$env:EDUALERT_TEACHER_ACCOUNTS = '{"gv1@example.com":{"password":"mat-khau-1","name":"Giảng viên A"},"gv2@example.com":{"password":"mat-khau-2","name":"Giảng viên B"}}'
+```
+
+Định dạng JSON cũng hỗ trợ ánh xạ email sang chuỗi mật khẩu, ví dụ:
+
+```json
+{"gv1@example.com":"mat-khau-1","gv2@example.com":"mat-khau-2"}
+```
+
+| Biến môi trường | Mục đích | Mặc định hoặc ghi chú |
+|---|---|---|
+| `EDUALERT_SECRET_KEY` | Khóa ký phiên Flask | Tạo ngẫu nhiên khi ứng dụng khởi động nếu không đặt |
+| `EDUALERT_TEACHER_EMAIL` | Email tài khoản giảng viên đơn | Chuỗi rỗng nếu không đặt |
+| `EDUALERT_TEACHER_PASSWORD` | Mật khẩu tài khoản đơn | Chuỗi rỗng nếu không đặt |
+| `EDUALERT_TEACHER_NAME` | Tên hiển thị tài khoản đơn | `Đặng Chúc An` |
+| `EDUALERT_TEACHER_ACCOUNTS` | Danh sách tài khoản dưới dạng JSON | Chuỗi rỗng nếu không đặt |
+| `EDUALERT_SESSION_COOKIE_SECURE` | Bật cookie phiên an toàn trên HTTPS | `true` khi giá trị bằng `true` |
+| `EDUALERT_DATA_DB` | Đường dẫn SQLite dữ liệu tải | `instance/edualert_data.sqlite3` |
+| `EDUALERT_EMAIL_HISTORY_DB` | Đường dẫn SQLite lịch sử email | `instance/email_history.sqlite3` |
+| `EDUALERT_HOST` | Host của server Flask khi chạy trực tiếp | `127.0.0.1` |
+| `EDUALERT_PORT` | Cổng của server Flask khi chạy trực tiếp | `5000` |
+| `EDUALERT_DEBUG` | Bật chế độ debug Flask | Chỉ bật khi giá trị bằng `true` |
+
+Giá trị ví dụ trên chỉ là ký hiệu minh họa. Không đưa tài khoản, mật khẩu hoặc dữ liệu sinh viên thật vào README hoặc mã nguồn.
+
+### Khởi chạy ứng dụng
+
+Cách mã nguồn khởi chạy trực tiếp trong môi trường local:
+
+```powershell
 .\.venv\Scripts\python.exe .\web_app.py
 ```
 
-Sign in using the configured email address and EduAlert password. The email is the unique account/data-isolation key; the display name is only shown in the interface. SMTP sender configuration is separate and is entered on **Cài đặt tài khoản**. Never put passwords in source code.
+Sau đó truy cập:
 
-For multiple teacher accounts, the optional `EDUALERT_TEACHER_ACCOUNTS` environment variable accepts a JSON email-to-password mapping. An account may instead use an object with `password` and `name` values:
+```text
+http://127.0.0.1:5000
+```
+
+Có thể đổi host và cổng:
 
 ```powershell
-$env:EDUALERT_SECRET_KEY = "replace-with-a-long-random-secret"
-$env:EDUALERT_TEACHER_ACCOUNTS = '{"teacher-a@tc.gmail.com":{"password":"strong-password-a","name":"Giảng viên A"},"teacher-b@tc.gmail.com":{"password":"strong-password-b","name":"Giảng viên B"}}'
+$env:EDUALERT_HOST = "127.0.0.1"
+$env:EDUALERT_PORT = "5000"
+$env:EDUALERT_DEBUG = "false"
 .\.venv\Scripts\python.exe .\web_app.py
 ```
 
-Choose a long, unique secret key and keep credentials out of source control and screenshots. The built-in Flask development server is intended for local development and classroom demonstrations, not public production hosting. Do not enable debug mode on an exposed network.
+Chế độ debug chỉ nên dùng trong môi trường phát triển nội bộ, không bật trên máy công khai.
 
-Open <http://127.0.0.1:5000> and sign in with the configured teacher account. The application creates the `instance` directory and its SQLite files automatically:
+## 8. Hướng dẫn sử dụng chương trình
 
-- `instance/edualert_data.sqlite3` stores validated Excel upload snapshots.
-- `instance/email_history.sqlite3` stores email delivery attempts.
+1. Mở trang đăng nhập và đăng nhập bằng tài khoản giảng viên đã cấu hình.
+2. Chọn **Tải dữ liệu Excel**.
+3. Chọn file `.xlsx` hoặc `.xlsm`, sau đó chọn sheet cần đọc.
+4. Kiểm tra ánh xạ sáu trường dữ liệu và điều chỉnh nếu cần.
+5. Chọn kiểm tra dữ liệu. Chỉ các sheet không có lỗi mới được lưu.
+6. Mở **Tổng quan**, **Phân tích sinh viên** hoặc **Danh sách cảnh báo** để xem kết quả.
+7. Chọn học phần hoặc lần tải dữ liệu để xem dữ liệu cũ/mới.
+8. Tìm kiếm theo mã sinh viên hoặc họ tên và lọc theo mức cảnh báo.
+9. Mở trang chi tiết sinh viên để xem lý do và gợi ý hỗ trợ.
+10. Chọn **Xuất Excel** để tải danh sách cảnh báo phù hợp với bộ lọc hiện tại.
+11. Chọn **Xem trước và gửi email** để lập danh sách người nhận.
+12. Kiểm tra lịch sử gửi tại **Lịch sử gửi email**.
 
-Both databases contain a `teacher_id` on each record and queries are scoped to the logged-in account. Keep the `instance` directory backed up; do not delete it if you want to retain history. `sinh_vien.json` is not used as the website database and is not modified by the website.
+## 9. Hướng dẫn cấu hình chức năng gửi email
 
-## Use the website
+### Cấu hình SMTP trong trang web
 
-1. Sign in, open **Tải dữ liệu Excel**, upload an `.xlsx` or `.xlsm` workbook, select its sheet, map the six required columns, and confirm the valid data.
-2. Open **Phân tích sinh viên** or **Danh sách cảnh báo**. Choose a course, optionally select an earlier upload, search by student ID/name, filter status, or open a student ID for its detail page.
-3. Use **Lịch sử tải Excel** to reopen a previously confirmed upload. The Dashboard summarizes the latest analyzed upload for each of your courses; selecting a course and upload lets you inspect older results.
-4. Use **Xuất Excel** to download warning students matching the current search, course, upload, and status filters.
-5. To send real mail, first ask your institution for its SMTP host, port, and approved STARTTLS credentials. Configure these on **Cài đặt tài khoản**, review the recipient list and each message on **Gửi email cảnh báo**, and explicitly confirm sending. Students with a safe status and addresses under `.invalid` are excluded. SMTP credentials remain in server memory for the active session and are cleared at logout or process shutdown.
-6. Open **Lịch sử gửi email** to review sent, failed, and in-progress attempts. A deliberate selection is required to resend a message for the same student, course, and alert period.
+Chức năng SMTP không đọc mật khẩu hoặc máy chủ email từ biến môi trường. Giảng viên nhập cấu hình tại trang **Cài đặt tài khoản**:
 
-The website counts email attempts, including explicit resends, in its success/failure Dashboard totals.
+- email người gửi: bắt buộc là địa chỉ Gmail cá nhân có đuôi `@gmail.com`;
+- máy chủ SMTP;
+- cổng SMTP;
+- Google App Password gồm 16 ký tự sau khi bỏ khoảng trắng.
 
-## Test workbook and automated checks
+Mã nguồn dùng kết nối `smtp_factory(host, port, timeout=25)`, sau đó thực hiện `STARTTLS` bằng `ssl.create_default_context()` và đăng nhập bằng địa chỉ người gửi cùng App Password.
 
-`tests/fixtures/edualert_test_cases.xlsx` has two sheets:
+Mặc định giao diện gợi ý:
 
-- **Valid scenarios** contains safe, yellow, red, retake-risk, exam-ban-risk, combined serious-risk, and boundary cases.
-- **Invalid scenarios** contains a missing email, invalid absence values, invalid/out-of-range scores, and duplicate IDs.
+- máy chủ: `smtp.gmail.com`;
+- cổng: `587`.
 
-Run the test suite from the project directory:
+Google App Password là mật khẩu ứng dụng do tài khoản Google cấp, không phải mật khẩu đăng nhập thông thường. Việc tài khoản có thể tạo và sử dụng App Password phụ thuộc vào việc tài khoản được bật xác minh hai bước hoặc chính sách tài khoản Google; điều kiện cụ thể này phải kiểm tra trên tài khoản Google thực tế và không được ứng dụng EduAlert tự xác minh. Gmail hoặc chính sách tổ chức cũng có thể chặn SMTP, giới hạn gửi hoặc yêu cầu điều chỉnh tài khoản. Không lưu App Password trong README, mã nguồn, SQLite hay cookie.
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+Cấu hình được lưu trong bộ nhớ của tiến trình và gắn với phiên người dùng. Cấu hình có thể mất khi tiến trình khởi động lại hoặc hết phiên. Giá trị này không được ghi vào SQLite hay cookie.
 
-The integration test substitutes a mock SMTP server. It verifies successful and failed mock deliveries and SQLite history without sending real messages.
+### Quy trình gửi
 
-## Prepare a Render deployment
+1. Cấu hình SMTP tại trang Cài đặt tài khoản.
+2. Chọn học phần hoặc lần tải dữ liệu và nhập tên đợt cảnh báo.
+3. Xem trước danh sách người nhận, mức cảnh báo và nội dung thư.
+4. Bỏ chọn người không cần gửi; địa chỉ miền `.invalid` đã bị vô hiệu hóa.
+5. Với người đã gửi trong cùng đợt, đánh dấu ô gửi lại nếu muốn chủ động tạo lượt gửi mới.
+6. Xác nhận hộp thoại gửi để bắt đầu kết nối SMTP.
+7. Kiểm tra trạng thái thành công, thất bại và lý do tại lịch sử email.
 
-The Render Blueprint is in `render.yaml`. It targets the Flask instance
-`web_app:app`, runs Gunicorn with one worker, and mounts a 1 GB persistent disk
-at `/var/data` for both SQLite databases. A persistent disk requires a paid
-Render web-service plan and incurs service and storage charges; review current
-Render pricing before creating the service.
+Chương trình không gửi email ngay sau khi tải Excel. Việc gửi chỉ xảy ra sau bước xem trước, chọn người nhận và xác nhận gửi. Cơ chế khóa gửi trùng dựa trên tài khoản giảng viên, mã sinh viên, học phần và đợt cảnh báo; khi đang có một lượt trạng thái `sending`, lượt trùng mới sẽ bị bỏ qua cho đến khi lượt đó hoàn tất.
 
-To deploy manually:
+## 10. Lưu ý về bảo mật và dữ liệu cá nhân
 
-1. Make a private GitHub repository and check that no real student workbook,
-   exported report, database, `.env`, or credential is tracked. `.gitignore`
-   excludes these files, but it does not remove anything already committed.
-   The test workbook is fictional and explicitly allowed.
-2. Push only reviewed application code and the fictional test fixture. Do not
-   push `instance/`, `sinh_vien.json`, real Excel files, or SQLite files.
-3. In Render, choose **New → Blueprint** and select the repository containing
-   `render.yaml`. Review the paid `starter` service and persistent-disk costs
-   before confirming creation.
-4. Enter `EDUALERT_TEACHER_EMAIL` and `EDUALERT_TEACHER_PASSWORD` when prompted.
-   Render generates `EDUALERT_SECRET_KEY`; keep all secret values in Render's
-   environment settings, not in Git. The display name is configured in the
-   Blueprint as `Đặng Chúc An`.
-5. After reviewing the settings, manually create/deploy the Blueprint. The
-   health check uses `/login`. Open the resulting `onrender.com` URL and test
-   login and Excel processing with the fictional workbook before using student
-   data.
+- không lưu mật khẩu giảng viên trong file cấu hình Python;
+- dùng giá trị `EDUALERT_SECRET_KEY` dài, ngẫu nhiên và riêng cho môi trường triển khai;
+- không đưa Excel chứa dữ liệu thật, database SQLite, `.env`, mật khẩu, App Password hoặc API key vào Git;
+- giới hạn truy cập website bằng HTTPS trong môi trường triển khai thực tế;
+- chỉ bật Secure cookie trên kết nối HTTPS;
+- dữ liệu Excel và lịch sử được phân tách theo email tài khoản giảng viên;
+- ứng dụng lưu dữ liệu sinh viên trong SQLite dưới dạng bản ghi JSON trong bảng lần tải;
+- App Password SMTP không lưu vào SQLite hay cookie, nhưng lưu tạm trong bộ nhớ của tiến trình;
+- tài khoản giảng viên được lưu trong biến môi trường; cần kiểm soát quyền đọc cấu hình của máy chủ hoặc nền tảng triển khai;
+- sử dụng dữ liệu và gửi email đúng mục đích quản lý giáo dục, tuân thủ quy định bảo vệ dữ liệu cá nhân của tổ chức;
+- hạn chế chia sẻ báo cáo, export Excel và danh sách email; xóa dữ liệu khi không còn cần thiết theo chính sách lưu trữ;
+- xem kết quả EduAlert là gợi ý hỗ trợ sớm, không công khai kết luận cấm thi hoặc học lại nếu chưa có thẩm quyền xác nhận.
 
-The app already supports `EDUALERT_DATA_DB` and
-`EDUALERT_EMAIL_HISTORY_DB`; the Blueprint points both files to the persistent
-disk. Keep one service instance and one Gunicorn worker for this version:
-temporary Excel previews and SMTP settings are stored in process memory, and
-SQLite is not intended for concurrent multi-instance deployment. Persistent
-disks preserve files across restarts and deploys, but do not replace backups.
-The databases currently use SQLite-specific code. Moving to PostgreSQL would
-require an application/database-layer migration; setting only a
-`DATABASE_URL` is not sufficient.
+Thư mục `instance/` và file SQLite nên được sao lưu và bảo vệ. Chương trình không mã hóa nội dung SQLite mặc định.
 
-### SMTP on Render
+## 11. Hướng phát triển trong tương lai
 
-The existing SMTP integration remains unchanged and still uses STARTTLS. SMTP
-credentials are entered through the website and held in process memory; they
-are not included in the Blueprint and must be configured again after a process
-restart. Confirm that Render and the institution's SMTP server permit outbound
-connections on the institution-approved host and port before relying on mail
-delivery. Do not use real student addresses for the first check: use a
-controlled test mailbox, review the recipient list, and explicitly confirm
-sending. If direct SMTP egress is unavailable, use an institution-approved
-email delivery API in a separately reviewed change rather than weakening
-security or silently changing the existing SMTP behavior.
+Các hướng phát triển sau là đề xuất cho giai đoạn tiếp theo, không phải chức năng đã có trong phiên bản hiện tại:
 
-## Run the website test fixture manually
+- quản lý tài khoản bằng cơ sở dữ liệu thay vì biến môi trường;
+- phân quyền giảng viên, trợ giảng và quản trị viên;
+- hỗ trợ đăng nhập đơn vị hoặc xác thực tập trung;
+- mã hóa hoặc quản lý bí mật SMTP bằng hệ thống secret manager;
+- thay SQLite bằng cơ sở dữ liệu dành cho nhiều máy chủ khi triển khai quy mô lớn;
+- đưa hàng đợi gửi email bất đồng bộ và giới hạn tốc độ gửi;
+- tích hợp API email của cơ sở khi không cho phép SMTP;
+- thêm audit log chi tiết cho thao tác đăng nhập và quản lý dữ liệu;
+- bổ sung biện pháp sao lưu, khôi phục và chính sách lưu giữ dữ liệu;
+- mở rộng các ngưỡng cảnh báo thành quy tắc cấu hình theo từng học phần hoặc quy chế;
+- bổ sung mô hình dự báo khi có đủ dữ liệu lịch sử và quy trình đánh giá mô hình;
+- phát triển dashboard phân tích xu hướng theo học kỳ;
+- hoàn thiện kiểm thử tự động cho giao diện và quy trình triển khai.
 
-Upload the workbook in the browser. Choose **Valid scenarios** and map its columns to inspect classification, or choose **Invalid scenarios** to see validation errors. The invalid sheet is intentionally rejected and is not saved as an analyzed batch.
+## Thông tin triển khai Render hiện có
 
-## Troubleshooting
+Tệp `render.yaml` khai báo rõ:
 
-- **Login page says credentials are not configured:** set the login environment variables in the same PowerShell session and restart the website.
-- **Excel upload reports missing/invalid fields:** use the invalid sheet only to verify error reporting; use **Valid scenarios** to continue analysis.
-- **No previous course data appears:** ensure the upload reached the successful confirmation step; an upload is persisted only after all mapped rows pass validation.
-- **Email authentication fails:** verify the institution-approved SMTP host, port, STARTTLS support, sender domain, and application password. Use tests for software behavior; do not test against real student addresses.
+- lệnh build: `pip install -r requirements.txt`;
+- lệnh khởi chạy: `gunicorn web_app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4`;
+- health check: `/login`;
+- gói dịch vụ là `starter`;
+- disk có tên `edualert-data`, dung lượng khai báo 1 GB, gắn tại `/var/data`;
+- SQLite dữ liệu tại `/var/data/edualert_data.sqlite3`;
+- SQLite lịch sử email tại `/var/data/email_history.sqlite3`;
+- biến `EDUALERT_SESSION_COOKIE_SECURE=true`.
+
+Việc gói `starter`, persistent disk và disk 1 GB có thể còn phụ thuộc vào chính sách, khu vực, tình trạng gói dịch vụ và giá/điều khoản Render tại thời điểm triển khai. Những điều kiện này không thể xác minh chỉ từ repository và `render.yaml`; người triển khai cần kiểm tra tài khoản và giao diện Render trước khi tạo dịch vụ.
+
+`render.yaml` yêu cầu nhập `EDUALERT_TEACHER_EMAIL` và `EDUALERT_TEACHER_PASSWORD`; `EDUALERT_SECRET_KEY` được Render tạo. Cấu hình SMTP không nằm trong `render.yaml` và phải nhập lại trong trang Cài đặt tài khoản sau khi tiến trình khởi động mới.
+
+Render hoặc chính sách mạng của nền tảng cũng có thể ảnh hưởng đến kết nối SMTP. Trước khi gửi thực tế, cần kiểm tra quyền egress, SMTP của tài khoản Google và chính sách tổ chức. Không thể xác nhận việc Gmail chấp nhận gửi qua mạng Render chỉ từ mã nguồn hoặc tệp cấu hình.
+
+Phiên bản hiện dùng SQLite và cấu hình/cấu trúc bộ nhớ theo một tiến trình. Không nên chạy nhiều worker, nhiều instance hoặc cơ chế load balancer mà chưa cập nhật lưu trữ và cơ chế khóa.

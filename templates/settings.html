@@ -54,7 +54,7 @@
                      pattern="[^@\s]+@gmail\.com"
                      placeholder="ten.giangvien@gmail.com"
                      title="Nhập Gmail cá nhân có đuôi @gmail.com"
-                     value="{{ smtp_config.sender_email if smtp_config else '' }}">
+                     value="{{ smtp_config.sender_email if smtp_config else teacher_email }}">
             </label>
             <div class="settings-inline">
               <label>
