@@ -1,6 +1,6 @@
 # EduAlert
 
-vEduAlert là ứng dụng web dùng Flask dành cho giảng viên để hỗ trợ theo dõi nguy cơ học tập dựa trên số lần vắng học và điểm thi giữa kỳ. Chương trình đọc dữ liệu Excel, kiểm tra dữ liệu đầu vào, phân loại mức độ cần quan tâm và hỗ trợ xem trước, xuất danh sách hoặc gửi email cảnh báo cho sinh viên.
+EduAlert là ứng dụng web dùng Flask dành cho giảng viên để hỗ trợ theo dõi nguy cơ học tập dựa trên số lần vắng học và điểm thi giữa kỳ. Chương trình đọc dữ liệu Excel, kiểm tra dữ liệu đầu vào, phân loại mức độ cần quan tâm và hỗ trợ xem trước, xuất danh sách hoặc gửi email cảnh báo cho sinh viên.
 
 > Đây là công cụ hỗ trợ dự báo và theo dõi. **Nguy cơ cấm thi hoặc nguy cơ học lại không đồng nghĩa với kết luận cấm thi/học lại chính thức**. Quyết định chính thức phải dựa trên quy chế của cơ sở đào tạo, dữ liệu xác minh đầy đủ và thẩm quyền của bộ phận phụ trách.
 
