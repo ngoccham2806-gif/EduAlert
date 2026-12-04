@@ -10,27 +10,27 @@ Trong quá trình học tập, sinh viên có thể gặp khó khăn về chuyê
 
 EduAlert giải quyết bài toán bằng cách:
 
-- tập trung dữ liệu chuyên cần và điểm thi giữa kỳ theo từng học phần;
-- áp dụng các ngưỡng phân loại minh bạch, có thể đối chiếu;
-- hiển thị lý do và gợi ý hỗ trợ cho từng sinh viên;
-- lưu các lần tải dữ liệu và lịch sử gửi email theo tài khoản giảng viên;
-- hỗ trợ gửi email hàng loạt sau khi giảng viên xem trước và xác nhận.
+- Tập trung dữ liệu chuyên cần và điểm thi giữa kỳ theo từng học phần;
+- Áp dụng các ngưỡng phân loại minh bạch, có thể đối chiếu;
+- Hiển thị lý do và gợi ý hỗ trợ cho từng sinh viên;
+- Lưu các lần tải dữ liệu và lịch sử gửi email theo tài khoản giảng viên;
+- Hỗ trợ gửi email hàng loạt sau khi giảng viên xem trước và xác nhận.
 
 ## 2. Mục tiêu và đối tượng sử dụng
 
 ### Mục tiêu
 
-- hỗ trợ giảng viên phát hiện sớm sinh viên cần trao đổi hoặc hỗ trợ;
-- cung cấp cái nhìn tổng hợp theo từng lần tải hoặc từng học phần;
-- giảm công sức tổng hợp và tìm kiếm trong Excel;
-- lưu lại lịch sử dữ liệu và lịch sử gửi email để kiểm tra;
-- giúp giảng viên chủ động theo dõi kết quả học tập trong chương trình Quản lý giáo dục.
+- Hỗ trợ giảng viên phát hiện sớm sinh viên cần trao đổi hoặc hỗ trợ;
+- Cung cấp cái nhìn tổng hợp theo từng lần tải hoặc từng học phần;
+- Giảm công sức tổng hợp và tìm kiếm trong Excel;
+- Lưu lại lịch sử dữ liệu và lịch sử gửi email để kiểm tra;
+- Giúp giảng viên chủ động theo dõi kết quả học tập trong chương trình Quản lý giáo dục.
 
 ### Đối tượng sử dụng
 
-- giảng viên phụ trách học phần;
-- cán bộ học vụ hoặc quản lý giáo dục khi được cấp tài khoản sử dụng;
-- sinh viên là người nhận thông tin hỗ trợ cảnh báo qua email.
+- Giảng viên phụ trách học phần;
+- Cán bộ học vụ hoặc quản lý giáo dục khi được cấp tài khoản sử dụng;
+- Sinh viên là người nhận thông tin hỗ trợ cảnh báo qua email.
 
 Ứng dụng hiện phân quyền ở mức tài khoản giảng viên được cấu hình trong môi trường chạy chương trình. Chưa có cơ chế quản trị hệ thống hoàn chỉnh, phân vai trò hành chính hoặc đăng ký tài khoản tự động.
 
@@ -38,21 +38,21 @@ EduAlert giải quyết bài toán bằng cách:
 
 ### Đăng nhập dành cho giảng viên
 
-- đăng nhập bằng email và mật khẩu được cấu hình qua biến môi trường;
-- hỗ trợ một tài khoản hoặc một danh sách tài khoản;
-- đăng xuất có cơ chế kiểm tra CSRF;
-- dữ liệu tải và lịch sử email được truy vấn theo tài khoản đang đăng nhập;
-- mỗi phiên có chuỗi CSRF riêng và kiểm tra đăng nhập cho các trang quản trị.
+- Đăng nhập bằng email và mật khẩu được cấu hình qua biến môi trường;
+- Hỗ trợ một tài khoản hoặc một danh sách tài khoản;
+- Đăng xuất có cơ chế kiểm tra CSRF;
+- Dữ liệu tải và lịch sử email được truy vấn theo tài khoản đang đăng nhập;
+- Mỗi phiên có chuỗi CSRF riêng và kiểm tra đăng nhập cho các trang quản trị.
 
 ### Tải dữ liệu sinh viên bằng Excel
 
-- nhận file `.xlsx` hoặc `.xlsm`;
-- giới hạn dung lượng 10 MB và tối đa 10.000 dòng dữ liệu trong một sheet;
-- đọc danh sách sheet và tiêu đề cột;
-- tự gợi ý ánh xạ nếu tên cột phù hợp với bí danh đã biết;
-- cho phép giảng viên tự chọn cột cho từng trường;
-- hiển thị lỗi theo dòng khi dữ liệu không hợp lệ;
-- lưu lần tải hợp lệ vào SQLite sau khi xác nhận.
+- Nhận file `.xlsx` hoặc `.xlsm`;
+- Giới hạn dung lượng 10 MB và tối đa 10.000 dòng dữ liệu trong một sheet;
+- Đọc danh sách sheet và tiêu đề cột;
+- Tự gợi ý ánh xạ nếu tên cột phù hợp với bí danh đã biết;
+- Cho phép giảng viên tự chọn cột cho từng trường;
+- Hiển thị lỗi theo dòng khi dữ liệu không hợp lệ;
+- Lưu lần tải hợp lệ vào SQLite sau khi xác nhận.
 
 Trường bắt buộc:
 
@@ -80,30 +80,30 @@ Mỗi mã sinh viên không được trùng trong cùng một sheet. Số lần 
 
 Sau đó, chương trình xếp sinh viên vào **một nhóm tổng hợp duy nhất**:
 
-- không vi phạm tiêu chí nào: **An toàn**;
-- chỉ vi phạm chuyên cần: **Cảnh báo vàng** hoặc **Cảnh báo đỏ**;
-- chỉ vi phạm điểm: **Nguy cơ học lại** hoặc **Nguy cơ cấm thi**;
-- vi phạm cả chuyên cần lẫn điểm: **Cảnh báo nghiêm trọng**.
+- Không vi phạm tiêu chí nào: **An toàn**;
+- Chỉ vi phạm chuyên cần: **Cảnh báo vàng** hoặc **Cảnh báo đỏ**;
+- Chỉ vi phạm điểm: **Nguy cơ học lại** hoặc **Nguy cơ cấm thi**;
+- Vi phạm cả chuyên cần lẫn điểm: **Cảnh báo nghiêm trọng**.
 
 Các mức trên là quy tắc minh họa trong mã nguồn để hỗ trợ cảnh báo sớm, không phải kết quả xét cấm thi/học lại chính thức của nhà trường.
 
 ### Phát hiện sinh viên cần quan tâm
 
-- trang Phân tích sinh viên hiển thị toàn bộ kết quả;
-- trang Danh sách cảnh báo chỉ hiển thị sinh viên không thuộc nhóm An toàn;
-- có thể lọc theo mức cảnh báo, học phần, lần tải, mã sinh viên hoặc họ tên;
-- có trang chi tiết cho từng sinh viên;
-- có thể xuất danh sách cảnh báo hiện tại ra file Excel.
+- Trang Phân tích sinh viên hiển thị toàn bộ kết quả;
+- Trang Danh sách cảnh báo chỉ hiển thị sinh viên không thuộc nhóm An toàn;
+- Có thể lọc theo mức cảnh báo, học phần, lần tải, mã sinh viên hoặc họ tên;
+- Có trang chi tiết cho từng sinh viên;
+- Có thể xuất danh sách cảnh báo hiện tại ra file Excel.
 
 ### Gửi email cảnh báo theo quy trình xác nhận
 
-- cấu hình SMTP trong trang Cài đặt tài khoản;
-- xem trước người nhận, mức cảnh báo và nội dung thư;
-- loại sinh viên thuộc nhóm An toàn khỏi danh sách;
-- không gửi đến địa chỉ miền `.invalid`, trong đó có `example.invalid`;
-- giảng viên nhập đợt cảnh báo, chủ động chọn từng người nhận và xác nhận thao tác gửi;
-- gửi qua SMTP bằng STARTTLS;
-- ghi trạng thái gửi thành công hoặc thất bại theo từng sinh viên.
+- Cấu hình SMTP trong trang Cài đặt tài khoản;
+- Xem trước người nhận, mức cảnh báo và nội dung thư;
+- Loại sinh viên thuộc nhóm An toàn khỏi danh sách;
+- Không gửi đến địa chỉ miền `.invalid`, trong đó có `example.invalid`;
+- Giảng viên nhập đợt cảnh báo, chủ động chọn từng người nhận và xác nhận thao tác gửi;
+- Gửi qua SMTP bằng STARTTLS;
+- Ghi trạng thái gửi thành công hoặc thất bại theo từng sinh viên.
 
 Việc tải hoặc phân tích file Excel **không tự động gửi email**. Chỉ khi giảng viên vào trang xem trước, chọn người nhận và xác nhận gửi thì chương trình mới thực hiện kết nối SMTP và ghi lượt gửi.
 
@@ -111,12 +111,12 @@ Email hiện được tạo riêng cho các mức Cảnh báo vàng, Cảnh báo
 
 ### Theo dõi lịch sử gửi email
 
-- lưu lịch sử trong SQLite riêng;
-- ghi trạng thái `sending`, `sent` hoặc `failed`;
-- ghi số lần gửi, người gửi, người nhận, học phần, đợt cảnh báo và lý do thất bại;
-- chống gửi trùng trong cùng tài khoản giảng viên, học phần, đợt cảnh báo và mã sinh viên;
-- cho phép chủ động gửi lại bằng một ô lựa chọn riêng;
-- trang tổng quan thống kê số lượt thành công/thất bại từ lịch sử.
+- Lưu lịch sử trong SQLite riêng;
+- Ghi trạng thái `sending`, `sent` hoặc `failed`;
+- Ghi số lần gửi, người gửi, người nhận, học phần, đợt cảnh báo và lý do thất bại;
+- Chống gửi trùng trong cùng tài khoản giảng viên, học phần, đợt cảnh báo và mã sinh viên;
+- Cho phép chủ động gửi lại bằng một ô lựa chọn riêng;
+- Trang tổng quan thống kê số lượt thành công/thất bại từ lịch sử.
 
 ## 4. Quy trình hoạt động của chương trình
 
