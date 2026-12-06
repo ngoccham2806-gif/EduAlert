@@ -33,3 +33,11 @@ sinh_vien.json
 *.sqlite-*
 *.sqlite3
 *.sqlite3-*
+# Files not belonging to the Flask EduAlert application
+.streamlit/
+exportToHTML/
+bai tap nhom.py
+bai thuc hanh tuan 9.py
+cham.py
+nhom 14.py
+streamlit_app.py
