@@ -148,6 +148,7 @@ Phiên bản phụ thuộc được khai báo trong `requirements.txt`.
 ## 6. Cấu trúc thư mục dự án
 
 ```text
+ED2024-Nhom14-FinalProject/
 .
 ├── web_app.py             # Ứng dụng Flask, route, quy tắc phân loại và quy trình gửi
 ├── data_store.py          # Lưu và truy vấn các lần tải Excel bằng SQLite
