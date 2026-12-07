@@ -91,7 +91,6 @@ def get_previous_deliveries(connection, teacher_id, recipients, course, alert_pe
             result[student["student_id"]] = dict(row)
     return result
 
-
 def claim_delivery(connection, teacher_id, student, sender_email):
     """Khóa một lượt gửi để ngăn gửi đồng thời cùng sinh viên/học phần/đợt."""
     student_key, course_key, period_key = delivery_key(student)
@@ -104,7 +103,7 @@ def claim_delivery(connection, teacher_id, student, sender_email):
         """,
         (teacher_id, student_key, course_key, period_key),
     ).fetchone()
-    if key is not None and key["status"] == "sending":
+    if key is not None and key["status"] in ("sending", "sent"):
         connection.rollback()
         return None
 

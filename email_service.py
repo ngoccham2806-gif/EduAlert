@@ -3,6 +3,7 @@ import re
 import smtplib
 import ssl
 import time
+from datetime import datetime, timezone
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -59,61 +60,93 @@ def is_placeholder_email(value):
 
 
 def alert_email_content(student):
-    """Tạo nội dung riêng cho từng nhóm cảnh báo."""
-    name = student["full_name"]
-    student_id = student["student_id"]
-    course = student["course"]
+    """Tạo tiêu đề và nội dung email riêng cho từng mức cảnh báo."""
+    name = str(student["full_name"]).strip()
+    student_id = str(student["student_id"]).strip()
+    course = str(student["course"]).strip()
     absences = student["absence_count"]
     score = student["midterm_score"]
     status = student["overall_status"]
 
+    try:
+        absence_text = f"{int(absences)} buổi"
+    except (TypeError, ValueError, OverflowError):
+        absence_text = "chưa có dữ liệu"
+
+    try:
+        score_text = f"{float(score):.1f}/10"
+    except (TypeError, ValueError, OverflowError):
+        score_text = "chưa có dữ liệu"
+
     if status == "Cảnh báo vàng":
         subject = f"[EduAlert] Nhắc nhở chuyên cần - {course}"
+        assessment = (
+            "Số buổi vắng hiện là 2 buổi, nằm trong ngưỡng cảnh báo vàng. "
+            "Hệ thống ghi nhận dấu hiệu chuyên cần cần được theo dõi thêm."
+        )
         guidance = (
-            "Bạn vui lòng trao đổi với giảng viên nếu có khó khăn ảnh hưởng đến "
-            "việc tham dự lớp và chủ động tham gia đầy đủ các buổi học tiếp theo."
+            "Sinh viên cần chủ động tham dự đầy đủ các buổi học tiếp theo, hoàn thành "
+            "nhiệm vụ học tập và trao đổi với giảng viên nếu có khó khăn ảnh hưởng "
+            "đến việc tham dự."
         )
     elif status == "Cảnh báo đỏ":
-        subject = f"[EduAlert] Cần lưu ý điều kiện dự thi - {course}"
+        subject = f"[EduAlert] Cảnh báo nguy cơ không đủ điều kiện dự thi - {course}"
+        assessment = (
+            "Số buổi vắng từ 3 buổi trở lên đang nằm trong ngưỡng cảnh báo đỏ. "
+            "Cần lưu ý khả năng không đáp ứng yêu cầu chuyên cần hoặc điều kiện dự thi."
+        )
         guidance = (
-            "Số buổi vắng hiện ở ngưỡng cảnh báo đỏ. Bạn cần sớm liên hệ giảng "
-            "viên để xác minh chuyên cần và được hướng dẫn về điều kiện dự thi."
+            "Sinh viên vui lòng liên hệ giảng viên sớm để đối chiếu chuyên cần, cập nhật "
+            "thông tin chính xác và tìm hướng hỗ trợ phù hợp."
         )
     elif status == "Nguy cơ học lại":
-        subject = f"[EduAlert] Trao đổi kết quả giữa kỳ - {course}"
+        subject = f"[EduAlert] Cảnh báo nguy cơ học lại - {course}"
+        assessment = (
+            "Điểm giữa kỳ dưới 3.0 cho thấy có nguy cơ không đạt học phần. Sinh viên "
+            "cần lưu ý khả năng phải thi lại hoặc học lại theo quy định của cơ sở đào tạo."
+        )
         guidance = (
-            "Bạn nên liên hệ giảng viên để xem lại nội dung giữa kỳ, xác định "
-            "phần kiến thức cần củng cố và thống nhất kế hoạch học tập."
+            "Sinh viên nên liên hệ giảng viên để xem lại kết quả, bổ sung kiến thức còn "
+            "hạn chế và xây dựng kế hoạch ôn tập cụ thể."
         )
     elif status == "Nguy cơ cấm thi":
-        subject = f"[EduAlert] Cần trao đổi về kết quả học phần - {course}"
+        subject = f"[EduAlert] Cảnh báo nguy cơ cấm thi - {course}"
+        assessment = (
+            "Điểm giữa kỳ trong khoảng từ 3.0 đến dưới 5.0 cho thấy có nguy cơ chưa đáp "
+            "ứng yêu cầu học tập hoặc điều kiện dự thi. Hãy coi đây là tín hiệu hỗ trợ sớm."
+        )
         guidance = (
-            "Bạn vui lòng sớm liên hệ giảng viên để trao đổi về điểm giữa kỳ, "
-            "các yêu cầu đánh giá và kế hoạch học tập phù hợp."
+            "Sinh viên cần chủ động trao đổi với giảng viên để xác nhận thông tin, trao đổi "
+            "về yêu cầu đánh giá và cải thiện kết quả trong giai đoạn còn lại."
         )
     elif status == "Cảnh báo nghiêm trọng":
-        subject = f"[EduAlert] Cần liên hệ giảng viên sớm - {course}"
+        subject = f"[EduAlert] Cảnh báo nghiêm trọng chuyên cần và kết quả học tập - {course}"
+        assessment = (
+            "Sinh viên đồng thời có dấu hiệu vắng nhiều và điểm giữa kỳ dưới 5.0. Hệ thống "
+            "ghi nhận nguy cơ nghiêm trọng về chuyên cần cũng như kết quả học tập."
+        )
         guidance = (
-            "Bạn vui lòng sớm liên hệ giảng viên để cùng trao đổi về chuyên cần "
-            "và kết quả giữa kỳ, xác minh thông tin và thống nhất hướng hỗ trợ."
+            "Sinh viên nên liên hệ giảng viên ngay để kiểm tra dữ liệu, xác định khó khăn "
+            "đang gặp và thống nhất kế hoạch hỗ trợ, bổ sung kiến thức và cải thiện chuyên cần."
         )
     else:
-        raise ValueError("Không gửi cảnh báo cho sinh viên thuộc nhóm an toàn.")
+        raise ValueError("Không gửi cảnh báo cho sinh viên thuộc nhóm An toàn.")
 
     body = (
-        f"Chào {name},\n\n"
-        "EduAlert gửi thông tin hỗ trợ sớm về tình hình học tập của bạn.\n\n"
+        f"Kính gửi sinh viên {name},\n\n"
+        "EduAlert gửi thông tin cảnh báo sớm để hỗ trợ bạn theo dõi tình hình học tập.\n\n"
         f"Mã sinh viên: {student_id}\n"
-        f"Học phần: {course}\n"
-        f"Số lần vắng học: {absences}\n"
-        f"Điểm giữa kỳ: {score:g}/10\n"
+        f"Tên học phần: {course}\n"
+        f"Số buổi vắng: {absence_text}\n"
+        f"Điểm giữa kỳ: {score_text}\n"
         f"Mức cảnh báo: {status}\n\n"
-        f"{guidance}\n\n"
-        "Các ngưỡng cảnh báo chỉ nhằm gợi ý trao đổi và hỗ trợ sớm, không phải "
-        "kết luận chính thức về năng lực hoặc hoàn cảnh của sinh viên. Nếu "
-        "thông tin chưa chính xác, vui lòng phản hồi giảng viên phụ trách.\n\n"
+        f"Đánh giá nguy cơ:\n{assessment}\n\n"
+        f"Khuyến nghị:\n{guidance}\n\n"
+        "Đây là cảnh báo hỗ trợ sớm dựa trên dữ liệu hiện có, không phải kết luận chính thức "
+        "về cấm thi, thi lại, học lại hoặc kết quả học phần. Nếu thông tin chưa chính xác, "
+        "vui lòng phản hồi giảng viên phụ trách để được kiểm tra và hỗ trợ.\n\n"
         "Trân trọng,\n"
-        "Giảng viên phụ trách học phần"
+        "Hệ thống EduAlert"
     )
     return subject, body
 

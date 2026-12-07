@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 import data_store
 import email_history
+import email_service
 from web_app import analyze_dataset, create_app, suggest_excel_mapping, validate_excel_rows
 
 
@@ -454,6 +455,40 @@ class EduAlertWebsiteTests(unittest.TestCase):
         dashboard = self.client.get("/dashboard").get_data(as_text=True)
         self.assertIn(">6</strong>", dashboard)
         self.assertIn("Email gửi thành công", dashboard)
+
+    def test_five_dynamic_alert_email_templates(self):
+        scenarios = {
+            "Cảnh báo vàng": (2, 6.0, "Nhắc nhở chuyên cần"),
+            "Cảnh báo đỏ": (3, 6.0, "điều kiện dự thi"),
+            "Nguy cơ học lại": (0, 2.5, "nguy cơ học lại"),
+            "Nguy cơ cấm thi": (1, 4.0, "nguy cơ cấm thi"),
+            "Cảnh báo nghiêm trọng": (3, 4.0, "Cảnh báo nghiêm trọng"),
+        }
+
+        for status, (absences, score, subject_marker) in scenarios.items():
+            student = {
+                "full_name": "Sinh viên kiểm thử",
+                "student_id": f"SV-{status}",
+                "course": "Quản lý giáo dục",
+                "absence_count": absences,
+                "midterm_score": score,
+                "overall_status": status,
+            }
+            subject, body = email_service.alert_email_content(student)
+
+            self.assertIn("[EduAlert]", subject)
+            self.assertIn("Quản lý giáo dục", subject)
+            self.assertIn(subject_marker, subject)
+            self.assertIn("Kính gửi sinh viên Sinh viên kiểm thử", body)
+            self.assertIn(f"SV-{status}", body)
+            self.assertIn("Tên học phần: Quản lý giáo dục", body)
+            self.assertIn(f"Số buổi vắng: {absences} buổi", body)
+            self.assertIn(f"Điểm giữa kỳ: {score:.1f}/10", body)
+            self.assertIn(f"Mức cảnh báo: {status}", body)
+            self.assertIn("Đánh giá nguy cơ:", body)
+            self.assertIn("Khuyến nghị:", body)
+            self.assertIn("Hệ thống EduAlert", body)
+            self.assertIn("không phải kết luận chính thức", body)
 
 
 if __name__ == "__main__":
