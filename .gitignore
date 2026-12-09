@@ -21,6 +21,8 @@ sinh_vien.json
 
 # Uploaded workbooks and exported reports can contain student information.
 *.xlsx
+!sample_data/sample_students.xlsx
+!sample_data/sample_results.xlsx
 *.xls
 *.xlsm
 *.xlsb
