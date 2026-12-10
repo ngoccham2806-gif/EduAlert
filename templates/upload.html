@@ -46,6 +46,14 @@
         {% endif %}
       </div>
 
+      {% if pending_upload or records or upload_errors %}
+      <section class="upload-status-grid" aria-label="Trạng thái kiểm tra dữ liệu">
+        <article class="upload-status-card"><span class="upload-status-icon">↥</span><div><span>Tệp đang xử lý</span><strong>{% if pending_upload %}{{ pending_upload.filename }}{% elif dataset_name %}{{ dataset_name }}{% else %}Chưa chọn file{% endif %}</strong></div></article>
+        <article class="upload-status-card"><span class="upload-status-icon status-valid">✓</span><div><span>Sinh viên hợp lệ</span><strong>{{ records|length if records else 0 }}</strong></div></article>
+        <article class="upload-status-card"><span class="upload-status-icon {% if upload_errors %}status-invalid{% endif %}">!</span><div><span>Lỗi phát hiện</span><strong>{{ upload_errors|length if upload_errors else 0 }}</strong></div></article>
+      </section>
+      {% endif %}
+
       <div class="upload-layout">
         <div class="upload-main-column">
           <article class="content-card upload-card">
@@ -59,16 +67,20 @@
             <form method="post" action="{{ url_for('upload_excel') }}" enctype="multipart/form-data" class="file-upload-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="action" value="upload">
-              <label class="file-drop-zone" for="excel-file">
+              <label class="file-drop-zone" for="excel-file" style="cursor: pointer;">
                 <span class="file-drop-icon">⇧</span>
                 <strong>Chọn file từ máy tính</strong>
-                <span>Chọn một workbook Excel chứa dữ liệu của một học phần.</span>
-                <input id="excel-file" name="excel_file" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" required>
+                <span>Nhấn vào đây để chọn tệp Excel (.xlsx, .xlsm) và tải lên ngay.</span>
+                <input
+                  id="excel-file"
+                  name="excel_file"
+                  type="file"
+                  accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"
+                  required
+                  style="display: none;"
+                  onchange="if (this.files.length > 0) { this.closest('label').querySelector('strong').textContent = 'Đang tải lên: ' + this.files[0].name; this.form.submit(); }"
+                >
               </label>
-              <div class="upload-submit-row">
-                <span class="muted">File gốc không bị sửa; dữ liệu đã xác nhận sẽ được lưu vào SQLite của tài khoản bạn.</span>
-                <button class="button button-primary" type="submit">Đọc tiêu đề Excel <span>→</span></button>
-              </div>
             </form>
           </article>
 
@@ -199,6 +211,7 @@
           <a class="button button-secondary" href="{{ url_for('upload_history_page') }}">Xem lịch sử tải Excel</a>
         </aside>
       </div>
+
     </section>
   </main>
 </div>

@@ -1,12 +1,10 @@
-# Flask website and Excel import/export.
-Flask>=3.1,<4
+# Streamlit Community Cloud application
+streamlit>=1.40,<2
 pandas>=2.2,<4
 openpyxl>=3.1,<4
-# Render runs Linux; keep the local Windows/PyCharm setup installable.
-gunicorn>=23,<24; platform_system != "Windows"
-
-# Existing Streamlit application dependencies.
-streamlit>=1.40,<2
 plotly>=5,<7
 xlrd>=2,<3
 python-dotenv
+
+# Existing Excel/SQLite and email modules (no Flask server dependency)
+Flask>=3.1,<4

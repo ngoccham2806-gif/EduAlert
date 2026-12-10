@@ -38,14 +38,14 @@ st.set_page_config(
 )
 
 RISK_COLORS = {
-    "Cảnh báo Đỏ": "#DFA0A0",
-    "Cảnh báo Vàng": "#E8C98B",
-    "An toàn": "#86BEA8",
+    "Cảnh báo Đỏ": "#EF6A6A",
+    "Cảnh báo Vàng": "#E8B44F",
+    "An toàn": "#57B8A3",
 }
 RISK_STYLES = {
-    "Cảnh báo Đỏ": ("#F7E4E4", "#8A5555"),
-    "Cảnh báo Vàng": ("#F7EFD7", "#806A3A"),
-    "An toàn": ("#E3F1EB", "#4F7565"),
+    "Cảnh báo Đỏ": ("#FDEBEC", "#A13D46"),
+    "Cảnh báo Vàng": ("#FFF5DC", "#83621F"),
+    "An toàn": ("#E8F5F1", "#2F7566"),
 }
 RISK_ORDER = list(RISK_COLORS)
 DATABASE_PATH = Path(__file__).resolve().parent / "instance" / "edualert.sqlite"
@@ -165,7 +165,6 @@ def load_students(uploaded_file, sheet_name=None):
             )
 
     data.columns = [normalize_header(column) for column in data.columns]
-    st.write("DEBUG - Tên cột sau chuẩn hóa:", data.columns.tolist())
 
     if data.columns.duplicated().any():
         duplicates = data.columns[data.columns.duplicated()].unique().tolist()
@@ -265,55 +264,45 @@ def get_auth_users():
 def render_login():
     users = get_auth_users()
 
-    if not users:
-        st.warning(
-            "Chưa cấu hình tài khoản. "
-            "Hãy kiểm tra các biến đăng nhập trong file .env."
-        )
-        return
+    st.markdown('<div class="login-shell">', unsafe_allow_html=True)
+    left, right = st.columns([1.05, 0.95], gap="large")
 
-    login_left, login_right = st.columns([1.15, 0.85], gap="large")
-
-    with login_left:
+    with left:
         st.markdown(
             """
-            <div class="login-intro">
-              <div class="login-kicker">QUẢN LÝ HỖ TRỢ HỌC TẬP</div>
-              <h1>EduAlert</h1>
-              <p>Hệ thống theo dõi chuyên cần và điểm giữa kỳ nhằm hỗ trợ giảng viên phát hiện sớm nguy cơ học tập.</p>
-              <div class="login-feature-list">
-                <span>Phân tích dữ liệu sinh viên</span>
-                <span>Theo dõi mức cảnh báo</span>
-                <span>Xác nhận trước khi gửi email</span>
-              </div>
+            <div class="login-brand">
+              <div class="login-logo"><span>E</span><strong>EduAlert</strong></div>
+              <p class="login-eyebrow">NỀN TẢNG HỖ TRỢ HỌC TẬP</p>
+              <h1>Đồng hành cùng<br>mỗi hành trình học tập.</h1>
+              <p class="login-description">Không gian dành cho giảng viên theo dõi tín hiệu học tập và kết nối sinh viên với hỗ trợ phù hợp.</p>
+              <div class="login-footnote">Công cụ hỗ trợ phát hiện sớm · Không thay thế đánh giá chuyên môn</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    with login_right:
-        st.markdown(
-            """
-            <div class="login-heading">
-              <h2>Đăng nhập hệ thống</h2>
-              <p>Dành cho giảng viên và cố vấn học tập</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        with st.form("login_form"):
-            username = st.text_input("Tên đăng nhập", placeholder="Email giảng viên")
-            password = st.text_input("Mật khẩu", type="password")
+    with right:
+        st.markdown('<div class="login-panel">', unsafe_allow_html=True)
+        st.markdown('<p class="login-zone">KHU VỰC GIẢNG VIÊN</p>', unsafe_allow_html=True)
+        st.markdown("<h2>Chào mừng trở lại</h2>", unsafe_allow_html=True)
+        st.markdown('<p class="login-caption">Đăng nhập bằng tài khoản EduAlert của bạn</p>', unsafe_allow_html=True)
 
-            submitted = st.form_submit_button(
-                "Đăng nhập",
-                type="primary",
-                width="stretch",
-            )
+        if not users:
+            st.warning("Chưa cấu hình tài khoản giảng viên trong biến môi trường .env.")
+            submitted = False
+        else:
+            with st.form("login_form"):
+                username = st.text_input("Địa chỉ email", placeholder="Nhập địa chỉ email của bạn")
+                password = st.text_input("Mật khẩu", type="password")
+                submitted = st.form_submit_button("Đăng nhập", type="primary", width="stretch")
 
-    if submitted:
+        st.markdown('<p class="login-cookie-note">Phiên đăng nhập được quản lý bằng cơ chế bảo vệ cookie của Streamlit.</p>', unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    st.markdown('</div>', unsafe_allow_html=True)
+
+    if submitted and users:
         user = users.get(username.strip().lower())
-
         if not user:
             st.error("Tên đăng nhập hoặc mật khẩu không chính xác.")
             return
@@ -327,7 +316,6 @@ def render_login():
             "name": user["name"],
             "role": user["role"],
         }
-
         st.rerun()
 
 
@@ -416,213 +404,132 @@ st.markdown(
     """
     <style>
     :root {
-        --app-bg: #f4f7f6;
-        --surface: #ffffff;
-        --surface-soft: #f8faf9;
-        --border: #dde7e3;
-        --text: #2f3d4a;
-        --text-muted: #6f7d86;
-        --primary: #719c91;
-        --primary-dark: #52796f;
-        --primary-soft: #e8f1ee;
-        --danger-soft: #f7e4e4;
-        --danger: #8a5555;
-        --warning-soft: #f7efd7;
-        --warning: #806a3a;
+        --navy: #12355B;
+        --navy-2: #1A4B80;
+        --blue: #2779BE;
+        --blue-strong: #1F6FB2;
+        --blue-pale: #EAF3FA;
+        --page: #F5F8FC;
+        --surface: #FFFFFF;
+        --border: #DCE7F1;
+        --text: #17324D;
+        --muted: #64778A;
     }
 
-    html, body, [class*="css"] { font-family: "Segoe UI", Arial, sans-serif; }
-    .stApp { background: var(--app-bg); color: var(--text); }
-    .block-container {
-        max-width: 1380px;
-        padding-top: 1.35rem;
-        padding-bottom: 2.5rem;
+    html, body, [class*="css"] {
+        font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     }
-
+    .stApp { background: var(--page); color: var(--text); }
+    .block-container { max-width: 1400px; padding-top: 1.1rem; padding-bottom: 2.5rem; }
     #MainMenu, footer { visibility: hidden; }
 
     [data-testid="stSidebar"] {
-        background: #fbfcfb;
-        border-right: 1px solid var(--border);
+        background: linear-gradient(180deg, #12355B 0%, #1A4B80 100%);
+        border-right: 1px solid #0C2A48;
     }
-    [data-testid="stSidebar"] > div:first-child {
-        padding: 1.25rem 1rem 1.5rem;
-    }
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
-    [data-testid="stSidebar"] label { color: var(--text); }
-    [data-testid="stSidebar"] hr { border-color: var(--border); margin: 0.9rem 0; }
-
-    .edualert-sidebar-brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 2px;
-    }
-    .edualert-sidebar-mark {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        display: inline-grid;
-        place-items: center;
-        background: var(--primary-soft);
-        color: var(--primary-dark);
-        font-weight: 800;
-        letter-spacing: -0.5px;
-    }
-    .edualert-sidebar-brand h2 {
-        margin: 0;
-        color: #34484c;
-        font-size: 1.15rem;
-        line-height: 1.2;
-    }
-    .edualert-user-card {
-        margin: 12px 0 14px;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: var(--surface);
-        color: var(--text);
-        font-size: 0.88rem;
+    [data-testid="stSidebar"] > div:first-child { padding: 1.15rem 1rem 1.35rem; }
+    [data-testid="stSidebar"] * { color: #F5FAFF; }
+    [data-testid="stSidebar"] hr { border-color: rgba(255,255,255,.16); margin: .8rem 0; }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #C7D8EA; }
+    [data-testid="stSidebar"] [data-testid="stTextInput"] input,
+    [data-testid="stSidebar"] [data-testid="stNumberInput"] input,
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] > div,
+    [data-testid="stSidebar"] [data-testid="stFileUploader"] > div,
+    [data-testid="stSidebar"] [data-testid="stSlider"] {
+        background: #FFFFFF !important;
+        color: var(--text) !important;
+        border: 1px solid #C8D8E8 !important;
+        border-radius: 8px !important;
     }
 
-    [data-testid="stTabs"] { border-bottom: 1px solid var(--border); }
-    [data-baseweb="tab-list"] { gap: 4px; }
-    [data-baseweb="tab"] {
-        height: 44px;
-        padding: 0 14px;
-        border-radius: 8px 8px 0 0;
-        color: var(--text-muted);
-        font-size: 0.92rem;
+    .sidebar-brand { display:flex; align-items:center; gap:11px; margin-bottom:4px; }
+    .sidebar-brand-mark {
+        width:42px; height:42px; border-radius:10px; background:#FFFFFF;
+        color:var(--navy) !important; display:flex; align-items:center;
+        justify-content:center; font-size:1.25rem; font-weight:800;
     }
-    [aria-selected="true"] {
-        color: var(--primary-dark) !important;
-        border-bottom-color: var(--primary) !important;
-    }
+    .sidebar-brand-name { font-size:1.32rem; font-weight:800; line-height:1.1; }
+    .sidebar-brand-name small { display:block; font-size:.68rem; letter-spacing:.12em; color:#C7D8EA; margin-top:5px; }
+    .sidebar-nav-label { color:#AFC5DA !important; font-size:.72rem; letter-spacing:.10em; font-weight:700; margin:14px 0 7px; }
 
-    [data-testid="stMetric"] {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 16px 18px;
-        box-shadow: none;
-        min-height: 112px;
+    .app-header {
+        display:flex; align-items:center; justify-content:space-between;
+        background:var(--navy); border-radius:12px; min-height:92px;
+        padding:18px 24px; margin-bottom:16px;
     }
-    [data-testid="stMetricLabel"] { color: var(--text-muted); font-weight: 600; }
-    [data-testid="stMetricValue"] { color: var(--text); font-size: 1.85rem; }
-    [data-testid="stMetricDelta"] { color: var(--text-muted); }
+    .app-header h1 { color:#FFFFFF; font-size:1.55rem; margin:0 0 5px; }
+    .app-header p { color:#C9DBEC; margin:0; }
+    .app-header-badge { background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18); color:#FFFFFF; border-radius:20px; padding:8px 12px; font-size:.82rem; }
 
-    .hero {
-        background: #edf4f1;
-        border: 1px solid #dce8e3;
-        border-radius: 14px;
-        padding: 22px 26px;
-        margin: 0 0 18px;
-    }
-    .hero h1 { color: #34484c; font-size: 1.65rem; margin: 0 0 5px; }
-    .hero p { color: #66777a; margin: 0; }
+    [data-testid="stTabs"] { border-bottom:1px solid var(--border); }
+    [data-baseweb="tab-list"] { gap:4px; }
+    [data-baseweb="tab"] { height:46px; padding:0 11px; color:var(--muted); font-size:.88rem; border-radius:8px 8px 0 0; }
+    [aria-selected="true"] { color:var(--blue-strong) !important; border-bottom-color:var(--blue-strong) !important; }
 
-    .login-intro {
-        min-height: 390px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        border: 1px solid #dce8e3;
-        border-radius: 16px;
-        padding: 42px;
-        background: #edf4f1;
-    }
-    .login-kicker {
-        color: var(--primary-dark);
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 1.2px;
-        margin-bottom: 10px;
-    }
-    .login-intro h1 { color: #34484c; font-size: 2.25rem; margin: 0 0 12px; }
-    .login-intro p { max-width: 500px; color: #66777a; line-height: 1.65; }
-    .login-feature-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .login-feature-list span {
-        border: 1px solid #d7e4df;
-        border-radius: 20px;
-        background: rgba(255,255,255,.75);
-        color: #526963;
-        font-size: 0.82rem;
-        padding: 7px 10px;
-    }
-    .login-heading { margin: 8px 0 18px; }
-    .login-heading h2 { font-size: 1.55rem; color: var(--text); margin: 0 0 5px; }
-    .login-heading p { color: var(--text-muted); margin: 0; }
-
-    [data-testid="stForm"] {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 22px;
-    }
+    [data-testid="stMetric"] { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:15px 17px; min-height:108px; box-shadow:0 3px 12px rgba(24,72,115,.04); }
+    [data-testid="stMetricLabel"] { color:var(--muted); font-weight:600; }
+    [data-testid="stMetricValue"] { color:var(--text); font-size:1.65rem; }
 
     [data-testid="stTextInput"] input,
     [data-testid="stNumberInput"] input,
     [data-testid="stSelectbox"] > div,
     [data-testid="stMultiselect"] > div,
-    [data-testid="stFileUploader"] > div {
-        border-radius: 8px !important;
-        border-color: var(--border) !important;
-        background: var(--surface) !important;
-        color: var(--text) !important;
-    }
+    [data-testid="stFileUploader"] > div { border-radius:8px !important; border-color:var(--border) !important; background:var(--surface) !important; }
 
-    .stButton > button,
-    .stDownloadButton > button,
-    [data-testid="stFormSubmitButton"] button {
-        min-height: 42px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        font-weight: 650;
-        transition: background .15s ease, border-color .15s ease;
+    .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] button {
+        min-height:42px; border-radius:8px; border:1px solid #C8D8E8; background:#FFFFFF; color:var(--text); font-weight:650;
     }
-    .stButton > button:hover,
-    .stDownloadButton > button:hover,
-    [data-testid="stFormSubmitButton"] button:hover {
-        border-color: #b8ccc4;
-        background: var(--primary-soft);
-        color: var(--primary-dark);
-    }
-    [data-testid="stFormSubmitButton"] button[kind="primary"] {
-        background: var(--primary) !important;
-        border-color: var(--primary) !important;
-        color: #ffffff !important;
-    }
+    .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] button:hover { border-color:var(--blue); background:var(--blue-pale); color:var(--blue); }
+    [data-testid="stFormSubmitButton"] button[kind="primary"], .stButton > button[kind="primary"] { background:var(--blue) !important; border-color:var(--blue) !important; color:#FFFFFF !important; }
 
-    [data-testid="stDataFrame"] {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        overflow: hidden;
-    }
-    [data-testid="stDataFrame"] th { background: #edf3f1 !important; color: #52645f !important; }
-    [data-testid="stDataFrame"] td { color: var(--text) !important; }
+    [data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:9px; overflow:hidden; }
+    [data-testid="stDataFrame"] th { background:#EDF4FA !important; color:var(--text) !important; }
+    [data-testid="stAlert"] { border-radius:8px; }
 
-    [data-testid="stAlert"] {
-        border-radius: 9px;
-        border-width: 1px;
-    }
+    .section-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin-bottom:14px; box-shadow:0 3px 12px rgba(24,72,115,.025); }
+    .section-card h3 { color:var(--text); font-size:1.08rem; margin:0 0 8px; }
+    .section-card p { color:var(--muted); margin:4px 0; }
 
-    .edualert-section {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 16px 18px;
-        margin-bottom: 14px;
-    }
+    .upload-card { background:#FFFFFF; border:1.5px dashed #AFCBE1; border-radius:12px; padding:22px; min-height:210px; text-align:center; }
+    .upload-icon { width:52px; height:52px; border-radius:12px; background:#EAF3FA; color:#2779BE; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:1.35rem; }
+    .required-list { list-style:none; padding:0; margin:12px 0 0; }
+    .required-list li { color:var(--muted); padding:7px 0; border-bottom:1px solid #EEF3F7; }
+    .required-list li:last-child { border-bottom:none; }
+    .required-list li span { color:#3A9A7B; font-weight:800; margin-right:8px; }
 
-    @media (max-width: 900px) {
-        .block-container { padding-left: 1rem; padding-right: 1rem; }
-        [data-testid="stMetric"] { min-height: 96px; padding: 13px 14px; }
-        [data-testid="stMetricValue"] { font-size: 1.45rem; }
-        .login-intro { min-height: 280px; padding: 28px; }
-        [data-testid="stTabs"] { overflow-x: auto; }
+    .login-shell { min-height:92vh; display:flex; align-items:center; max-width:1220px; margin:0 auto; }
+    .login-brand { min-height:520px; border-radius:14px 0 0 14px; padding:42px 48px; display:flex; flex-direction:column; justify-content:center; background:linear-gradient(145deg,#12355B 0%,#1C5C98 72%,#2779BE 100%); }
+    .login-logo { display:flex; align-items:center; gap:10px; color:#FFFFFF; position:absolute; top:42px; }
+    .login-logo span { width:38px; height:38px; border-radius:9px; background:#FFFFFF; color:#12355B; display:flex; align-items:center; justify-content:center; font-weight:800; }
+    .login-logo strong { font-size:1.15rem; }
+    .login-eyebrow { color:#D8E7F5 !important; font-size:.78rem !important; letter-spacing:.12em; font-weight:750; margin:24px 0 14px !important; }
+    .login-brand h1 { color:#FFFFFF; font-size:2.55rem; line-height:1.15; margin:0 0 20px; }
+    .login-description { color:#D7E7F6 !important; max-width:480px; line-height:1.72; }
+    .login-footnote { color:#BED3E7; font-size:.78rem; position:absolute; bottom:36px; }
+
+    .login-panel { min-height:520px; border:1px solid var(--border); border-left:none; border-radius:0 14px 14px 0; background:#FFFFFF; padding:54px 64px; display:flex; flex-direction:column; justify-content:center; }
+    .login-zone { color:#2779BE !important; font-size:.78rem; font-weight:800; letter-spacing:.10em; margin:0 0 10px; }
+    .login-panel h2 { color:var(--text); font-size:2rem; margin:0 0 6px; }
+    .login-panel .login-caption { color:var(--muted); margin:0 0 24px; }
+    .login-cookie-note { color:#7B8B9C; font-size:.75rem; text-align:center; margin-top:14px; }
+    .login-panel [data-testid="stTextInput"] input { min-height:48px; }
+    .login-panel [data-testid="stFormSubmitButton"] button { min-height:48px; }
+
+    .status-pending { color:#80621A; background:#FFF7DF; border:1px solid #F1DEAA; border-radius:8px; padding:10px 12px; }
+    .status-success { color:#2F7566; background:#EAF6F2; border:1px solid #CDE7DE; border-radius:8px; padding:10px 12px; }
+
+    @media (max-width:900px) {
+        .block-container { padding-left:.8rem; padding-right:.8rem; }
+        .app-header { align-items:flex-start; padding:16px 18px; }
+        .app-header-badge { display:none; }
+        [data-testid="stMetric"] { min-height:96px; padding:12px 13px; }
+        [data-testid="stMetricValue"] { font-size:1.45rem; }
+        [data-baseweb="tab-list"] { overflow-x:auto; }
+        .login-shell { min-height:auto; padding:18px 0; }
+        .login-brand { min-height:250px; border-radius:14px 14px 0 0; padding:28px; }
+        .login-logo { position:static; }
+        .login-footnote { position:static; margin-top:28px; }
+        .login-panel { min-height:auto; border-left:1px solid var(--border); border-top:none; border-radius:0 0 14px 14px; padding:32px 24px; }
     }
     </style>
     """,
@@ -635,33 +542,17 @@ if not st.session_state.get("authenticated_user"):
 
 with st.sidebar:
     st.markdown(
-        """
-        <div class="edualert-sidebar-brand">
-          <div class="edualert-sidebar-mark">EA</div>
-          <h2>EduAlert</h2>
-        </div>
-        <p style="color:#74817d;font-size:.82rem;margin:4px 0 0 46px;">
-          Cảnh báo nguy cơ học tập
-        </p>
-        """,
+        '<div class="sidebar-brand"><div class="sidebar-brand-mark">E</div><div class="sidebar-brand-name">EduAlert<small>HỖ TRỢ HỌC TẬP</small></div></div>',
         unsafe_allow_html=True,
     )
     current_user = st.session_state["authenticated_user"]
-    st.markdown(
-        f"""
-        <div class="edualert-user-card">
-          <strong>{current_user['name']}</strong><br>
-          <span style="color:#7a8783;font-size:.78rem;">{current_user['role']}</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.button(
-        "Đăng xuất",
-        on_click=logout,
-        width="stretch",
-    )
+    st.success(f"{current_user['name']} · {current_user['role']}")
+    st.button("Đăng xuất", on_click=logout, width="stretch")
+
+    st.markdown('<p class="sidebar-nav-label">KHÔNG GIAN LÀM VIỆC</p>', unsafe_allow_html=True)
+    st.caption("Tổng quan · Dữ liệu · Phân tích · Email · Cài đặt")
     st.divider()
+
     st.subheader("Dữ liệu sinh viên")
     alert_period = st.text_input(
         "Đợt cảnh báo",
@@ -673,10 +564,7 @@ with st.sidebar:
         "Tải Excel hoặc CSV",
         type=["xlsx", "xls", "csv"],
         key=f"student_file_{st.session_state.get('upload_generation', 0)}",
-        help=(
-            "Tải file mới để thay danh sách đang dùng. Hỗ trợ .xlsx, .xls, .csv; "
-            "mỗi lần tải file mới, bảng và biểu đồ sẽ được cập nhật."
-        ),
+        help="Tải file mới để thay danh sách đang dùng. Hỗ trợ .xlsx, .xls, .csv.",
     )
     selected_sheet = None
     upload_error = None
@@ -690,45 +578,30 @@ with st.sidebar:
                 options=sheet_options,
                 key=f"excel_sheet_{hashlib.sha256(uploaded_file.getvalue()).hexdigest()[:12]}",
             )
-        except (
-            OSError,
-            ValueError,
-            zipfile.BadZipFile,
-            InvalidFileException,
-            XLRDError,
-        ) as error:
+        except (OSError, ValueError, zipfile.BadZipFile, InvalidFileException, XLRDError) as error:
             upload_error = f"Không đọc được danh sách sheet: {error}"
     if uploaded_file is not None:
         st.caption(f"File đang chọn: **{uploaded_file.name}**")
-        st.button(
-            "Bỏ file, dùng dữ liệu mẫu",
-            on_click=clear_uploaded_dataset,
-            width="stretch",
-        )
+        st.button("Bỏ file, dùng dữ liệu mẫu", on_click=clear_uploaded_dataset, width="stretch")
+
     st.divider()
     st.subheader("Gmail SMTP")
-    sender_email = st.text_input(
-        "Email người gửi", placeholder="ban@gmail.com", key="sender_email"
-    )
-    app_password = st.text_input(
-        "App Password (16 ký tự)",
-        type="password",
-        help="Dùng mật khẩu ứng dụng Google, không dùng mật khẩu đăng nhập Gmail.",
-        key="app_password",
-    )
+    sender_email = st.text_input("Email người gửi", placeholder="ban@gmail.com", key="sender_email")
+    app_password = st.text_input("App Password (16 ký tự)", type="password", help="Dùng mật khẩu ứng dụng Google, không dùng mật khẩu đăng nhập Gmail.", key="app_password")
     smtp_server = st.text_input("SMTP Server", value="smtp.gmail.com")
     smtp_port = st.number_input("SMTP Port", min_value=1, max_value=65535, value=587)
-    delay_seconds = st.slider(
-        "Thời gian chờ giữa các email (giây)", 0.0, 10.0, 1.5, 0.5
-    )
-
+    delay_seconds = st.slider("Thời gian chờ giữa các email (giây)", 0.0, 10.0, 1.5, 0.5)
     st.caption("App Password chỉ được dùng trong phiên hiện tại, không lưu vào file.")
+    st.caption("Quản lý cảnh báo học tập")
 
 st.markdown(
-    """
-    <div class="hero">
-      <h1>Trung tâm theo dõi và hỗ trợ học tập</h1>
-      <p>Theo dõi chuyên cần, điểm giữa kỳ và tình trạng cảnh báo của sinh viên.</p>
+    f"""
+    <div class="app-header">
+      <div>
+        <h1>Trung tâm quản lý & hỗ trợ học tập</h1>
+        <p>Theo dõi chuyên cần, kết quả giữa kỳ và tình trạng cảnh báo.</p>
+      </div>
+      <div class="app-header-badge">Đang sử dụng: {st.session_state.get('active_file_name', 'Dữ liệu mẫu (33 sinh viên)')}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -774,13 +647,45 @@ elif upload_error is None:
             st.session_state["active_file_name"] = uploaded_file.name
             st.session_state["active_upload_fingerprint"] = upload_fingerprint
             st.session_state["pending_auto_send_fingerprint"] = upload_fingerprint
+            st.session_state.pop("active_upload_save_error", None)
+
+            try:
+                teacher_id = st.session_state["authenticated_user"]["username"]
+                records = []
+                for _, row in replacement_students.iterrows():
+                    absence = None if pd.isna(row["absence_count"]) else int(row["absence_count"])
+                    score = None if pd.isna(row["midterm_score"]) else float(row["midterm_score"])
+                    records.append({
+                        "student_id": str(row["student_id"]),
+                        "full_name": str(row["full_name"]),
+                        "email": str(row["email"]),
+                        "course": str(row["class"]),
+                        "absence_count": absence,
+                        "midterm_score": score,
+                    })
+                connection = data_store.connect(DATABASE_PATH)
+                try:
+                    existing = data_store.list_upload_history(connection, teacher_id, limit=500)
+                    if not any(item["fingerprint"] == upload_fingerprint for item in existing):
+                        batch_id = data_store.save_upload(
+                            connection,
+                            teacher_id,
+                            uploaded_file.name,
+                            selected_sheet or "CSV",
+                            records,
+                            upload_fingerprint,
+                        )
+                        st.session_state["active_upload_batch_id"] = batch_id
+                finally:
+                    connection.close()
+            except Exception as error:
+                st.session_state["active_upload_save_error"] = str(error)
 
 if "active_students" not in st.session_state:
     st.error("Chưa có danh sách sinh viên hợp lệ để hiển thị.")
     st.stop()
 
 students = st.session_state["active_students"].copy()
-st.caption(f"Danh sách đang sử dụng: **{st.session_state['active_file_name']}**")
 
 students["Mức cảnh báo"] = students.apply(classify_risk, axis=1)
 students["Trạng thái email"] = students.apply(
@@ -975,197 +880,260 @@ if should_auto_send:
         finally:
             if connection is not None:
                 connection.close()
-dashboard_tab, students_tab, email_tab, guide_tab = st.tabs(
+overview_tab, upload_tab, upload_history_tab, analysis_tab, alert_tab, email_tab, email_history_tab, settings_tab = st.tabs(
     [
-        "Dashboard",
-        "Danh sách sinh viên",
-        "Gửi email cảnh báo",
-        "Hướng dẫn và cấu hình",
+        "Tổng quan",
+        "Tải dữ liệu",
+        "Lịch sử tải",
+        "Phân tích",
+        "Danh sách cảnh báo",
+        "Theo dõi email",
+        "Lịch sử email",
+        "Cài đặt",
     ]
 )
 
-with dashboard_tab:
+with overview_tab:
+    st.subheader("Tình hình chung")
+    attention_count = int(students["Mức cảnh báo"].ne("An toàn").sum())
+    serious_count = int(students["Trạng thái email"].eq("Cảnh báo nghiêm trọng").sum())
+    retake_count = int(students["Trạng thái email"].eq("Nguy cơ học lại").sum())
+    exam_count = int(students["Trạng thái email"].eq("Nguy cơ cấm thi").sum())
+
+    sent_count, failed_count = 0, 0
+    try:
+        history_connection = email_history.connect_history(DATABASE_PATH)
+        totals = email_history.delivery_totals(history_connection, st.session_state["authenticated_user"]["username"])
+        sent_count = int(totals["sent"])
+        failed_count = int(totals["failed"])
+    finally:
+        history_connection.close()
+
     metrics = st.columns(4)
     metrics[0].metric("Tổng sinh viên", f"{len(students):,}")
-    metrics[1].metric("Cảnh báo đỏ", f"{red_count:,}")
-    metrics[2].metric("Cảnh báo vàng", f"{yellow_count:,}")
-    metrics[3].metric("An toàn", f"{safe_count:,}")
+    metrics[1].metric("An toàn", f"{safe_count:,}")
+    metrics[2].metric("Cần cảnh báo", f"{attention_count:,}")
+    metrics[3].metric("Nguy cơ cao", f"{serious_count:,}")
 
-    chart_left, chart_right = st.columns(2)
-    chart_data = pd.DataFrame(
-        {
-            "Mức cảnh báo": RISK_ORDER,
-            "Số sinh viên": [red_count, yellow_count, safe_count],
-        }
-    )
+    metrics2 = st.columns(3)
+    metrics2[0].metric("Nguy cơ học lại", f"{retake_count:,}")
+    metrics2[1].metric("Nguy cơ cấm thi", f"{exam_count:,}")
+    metrics2[2].metric("Email gửi thành công / thất bại", f"{sent_count:,} / {failed_count:,}")
+
+    chart_left, chart_right = st.columns([1, 1.15])
+    chart_data = pd.DataFrame({"Mức cảnh báo": RISK_ORDER, "Số sinh viên": [red_count, yellow_count, safe_count]})
     with chart_left:
-        st.subheader("Tỷ lệ phân bổ nguy cơ")
-        donut = px.pie(
-            chart_data,
-            names="Mức cảnh báo",
-            values="Số sinh viên",
-            hole=0.58,
-            color="Mức cảnh báo",
-            color_discrete_map=RISK_COLORS,
-        )
+        st.markdown('<div class="section-card"><h3>Tỷ lệ phân bổ nguy cơ</h3></div>', unsafe_allow_html=True)
+        donut = px.pie(chart_data, names="Mức cảnh báo", values="Số sinh viên", hole=0.58, color="Mức cảnh báo", color_discrete_map=RISK_COLORS)
         donut.update_traces(textposition="inside", textinfo="percent+label")
-        donut.update_layout(
-            margin=dict(l=8, r=8, t=10, b=8),
-            legend_title_text="",
-            paper_bgcolor="rgba(0,0,0,0)",
-            font=dict(family="Segoe UI, Arial", size=12, color="#52605c"),
-        )
+        donut.update_layout(margin=dict(l=8, r=8, t=8, b=8), legend_title_text="", paper_bgcolor="rgba(0,0,0,0)", font=dict(family="Segoe UI, Arial", size=12, color="#17324D"))
         st.plotly_chart(donut, width="stretch")
-    with chart_right:
-        st.subheader("Phân bổ theo lớp học phần")
-        class_data = (
-            students.groupby(["class", "Mức cảnh báo"], as_index=False)
-            .size()
-            .rename(columns={"size": "Số sinh viên"})
-        )
-        class_bar = px.bar(
-            class_data,
-            x="class",
-            y="Số sinh viên",
-            color="Mức cảnh báo",
-            barmode="stack",
-            category_orders={"Mức cảnh báo": RISK_ORDER},
-            color_discrete_map=RISK_COLORS,
-            labels={"class": "Lớp học phần"},
-        )
-        class_bar.update_layout(
-            margin=dict(l=8, r=8, t=10, b=8),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            legend_title_text="",
-            font=dict(family="Segoe UI, Arial", size=12, color="#52605c"),
-        )
-        st.plotly_chart(class_bar, width="stretch")
-    st.caption(
-        "Đỏ: vắng từ 3 buổi hoặc điểm giữa kỳ dưới 3.0; "
-        "Vàng: vắng đúng 2 buổi hoặc điểm từ 3.0 đến dưới 5.0."
-    )
 
-with students_tab:
-    st.subheader("Danh sách sinh viên")
+    with chart_right:
+        st.markdown('<div class="section-card"><h3>Cảnh báo theo học phần</h3></div>', unsafe_allow_html=True)
+        class_data = students.groupby(["class", "Mức cảnh báo"], as_index=False).size().rename(columns={"size": "Số sinh viên"})
+        class_bar = px.bar(class_data, x="class", y="Số sinh viên", color="Mức cảnh báo", barmode="stack", category_orders={"Mức cảnh báo": RISK_ORDER}, color_discrete_map=RISK_COLORS, labels={"class": "Học phần"})
+        class_bar.update_layout(margin=dict(l=8, r=8, t=8, b=8), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend_title_text="", font=dict(family="Segoe UI, Arial", size=12, color="#17324D"))
+        st.plotly_chart(class_bar, width="stretch")
+
+with upload_tab:
+    st.subheader("Tải lên và kiểm tra dữ liệu sinh viên")
+    left, right = st.columns([1.25, 0.75])
+
+    with left:
+        st.markdown(
+            '<div class="section-card"><h3>Chọn tệp Excel</h3><div class="upload-card"><div class="upload-icon">↑</div><strong>Chọn tệp Excel hoặc CSV</strong><p>Hỗ trợ .xlsx, .xls và .csv. Chọn file trong thanh điều hướng bên trái.</p></div></div>',
+            unsafe_allow_html=True,
+        )
+
+    with right:
+        st.markdown(
+            '<div class="section-card"><h3>Trường dữ liệu yêu cầu</h3><ul class="required-list">'
+            '<li><span>✓</span>Mã sinh viên</li><li><span>✓</span>Họ và tên</li><li><span>✓</span>Email sinh viên</li>'
+            '<li><span>✓</span>Tên học phần</li><li><span>✓</span>Số lần vắng học</li><li><span>✓</span>Điểm thi giữa kỳ</li></ul></div>',
+            unsafe_allow_html=True,
+        )
+
+    st.markdown('<div class="section-card"><h3>Trạng thái xử lý tự động</h3></div>', unsafe_allow_html=True)
+    if uploaded_file is None:
+        st.info("Chưa chọn file. Hệ thống đang hiển thị dữ liệu mẫu 33 sinh viên; dữ liệu mẫu không được gửi email.")
+    elif upload_error:
+        st.error(f"Không thể xử lý file: {upload_error}")
+    elif st.session_state.get("active_upload_save_error"):
+        st.error(f"Đã phân tích dữ liệu nhưng không lưu được lịch sử tải: {st.session_state['active_upload_save_error']}")
+    else:
+        st.markdown('<div class="status-success">Đã đọc file · Đã kiểm tra dữ liệu · Đã phân tích sinh viên · Đã phân loại cảnh báo</div>', unsafe_allow_html=True)
+        if st.session_state.get("auto_send_summary"):
+            summary = st.session_state["auto_send_summary"]
+            css_class = "status-success" if ("thành công" in summary or "Không có email mới" in summary) else "status-pending"
+            st.markdown(f'<div class="{css_class}">{summary}</div>', unsafe_allow_html=True)
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Tổng sinh viên", f"{len(students):,}")
+    c2.metric("Dòng hợp lệ", f"{len(students):,}")
+    c3.metric("Cần cảnh báo", f"{attention_count:,}")
+    c4.metric("Người nhận hợp lệ", f"{len(recipients):,}")
+
+with upload_history_tab:
+    st.subheader("Lịch sử tải Excel")
+    connection = data_store.connect(DATABASE_PATH)
+    try:
+        upload_history = data_store.list_upload_history(connection, st.session_state["authenticated_user"]["username"], limit=500)
+    finally:
+        connection.close()
+
+    if not upload_history:
+        st.info("Chưa có lượt tải Excel được lưu cho tài khoản hiện tại.")
+    else:
+        history_df = pd.DataFrame([{
+            "Tên file": item["filename"],
+            "Sheet": item["sheet_name"],
+            "Thời gian tải": item["uploaded_at"],
+            "Tổng sinh viên": item["record_count"],
+            "Học phần": ", ".join(item["courses"]),
+            "Trạng thái": "Đã xử lý",
+        } for item in upload_history])
+        st.dataframe(history_df, hide_index=True, width="stretch")
+
+with analysis_tab:
+    st.subheader("Phân tích sinh viên")
     filter_left, filter_right = st.columns(2)
     with filter_left:
-        selected_risks = st.multiselect(
-            "Lọc theo mức nguy cơ",
-            options=RISK_ORDER,
-            default=RISK_ORDER,
-            key="student_risk_filter",
-        )
+        selected_risks = st.multiselect("Lọc theo mức nguy cơ", options=RISK_ORDER, default=RISK_ORDER, key="student_risk_filter")
     with filter_right:
         class_options = sorted(students["class"].unique().tolist())
-        selected_classes = st.multiselect(
-            "Lọc theo lớp học ph��n",
-            options=class_options,
-            default=class_options,
-            key="student_class_filter",
-        )
-    filtered = students[
-        students["Mức cảnh báo"].isin(selected_risks)
-        & students["class"].isin(selected_classes)
-    ].copy()
+        selected_classes = st.multiselect("Lọc theo học phần", options=class_options, default=class_options, key="student_class_filter")
+
+    filtered = students[students["Mức cảnh báo"].isin(selected_risks) & students["class"].isin(selected_classes)].copy()
+
+    def classify_reason(row):
+        absences = row["absence_count"]
+        score = row["midterm_score"]
+        if pd.notna(absences) and absences >= 3:
+            return "Vắng từ 3 buổi"
+        if pd.notna(absences) and absences == 2:
+            return "Vắng đúng 2 buổi"
+        if pd.notna(score) and score < 3:
+            return "Điểm giữa kỳ dưới 3.0"
+        if pd.notna(score) and score < 5:
+            return "Điểm giữa kỳ từ 3.0 đến dưới 5.0"
+        return "Không vi phạm ngưỡng cảnh báo"
+
+    filtered["Lý do phân loại"] = filtered.apply(classify_reason, axis=1)
     st.caption(f"Hiển thị {len(filtered):,} / {len(students):,} sinh viên.")
-    display_columns = [
-        "student_id", "full_name", "email", "class",
-        "absence_count", "midterm_score", "Mức cảnh báo",
-    ]
-    display_names = {
-        "student_id": "MSSV",
-        "full_name": "Họ và tên",
-        "email": "Email",
-        "class": "Lớp học phần",
-        "absence_count": "Số buổi vắng",
-        "midterm_score": "Điểm giữa kỳ",
-    }
-    styled = filtered[display_columns].rename(columns=display_names).style.apply(
-        row_style, axis=1
-    )
+    display_columns = ["student_id", "full_name", "email", "class", "absence_count", "midterm_score", "Mức cảnh báo", "Lý do phân loại"]
+    display_names = {"student_id": "MSSV", "full_name": "Họ và tên", "email": "Email", "class": "Học phần", "absence_count": "Số buổi vắng", "midterm_score": "Điểm giữa kỳ"}
+    styled = filtered[display_columns].rename(columns=display_names).style.apply(row_style, axis=1)
     st.dataframe(styled, hide_index=True, width="stretch")
+
     excel_buffer = io.BytesIO()
     with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-        filtered[display_columns].rename(columns=display_names).to_excel(
-            writer, index=False, sheet_name="Danh sach"
-        )
-    st.download_button(
-        "⬇️ Tải danh sách đang lọc (.xlsx)",
-        data=excel_buffer.getvalue(),
-        file_name="danh_sach_canh_bao.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
+        filtered[display_columns].rename(columns=display_names).to_excel(writer, index=False, sheet_name="Danh sach")
+    st.download_button("Tải danh sách đang lọc (.xlsx)", data=excel_buffer.getvalue(), file_name="danh_sach_canh_bao.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary")
+
+    st.markdown('<div class="section-card"><h3>Quy tắc phân loại đang áp dụng</h3><p>Đỏ: vắng từ 3 buổi hoặc điểm giữa kỳ dưới 3.0.</p><p>Vàng: vắng đúng 2 buổi hoặc điểm từ 3.0 đến dưới 5.0.</p><p>An toàn: các trường hợp còn lại.</p></div>', unsafe_allow_html=True)
+
+with alert_tab:
+    st.subheader("Danh sách cảnh báo")
+    alert_filtered = students[students["Mức cảnh báo"].ne("An toàn")].copy()
+
+    filter_left, filter_right = st.columns(2)
+    with filter_left:
+        class_options = sorted(alert_filtered["class"].unique().tolist())
+        selected_alert_classes = st.multiselect("Lọc theo học phần", options=class_options, default=class_options, key="alert_class_filter")
+    with filter_right:
+        selected_statuses = st.multiselect("Lọc theo mức cảnh báo", options=["Cảnh báo Đỏ", "Cảnh báo Vàng"], default=["Cảnh báo Đỏ", "Cảnh báo Vàng"], key="alert_status_filter")
+
+    alert_filtered = alert_filtered[alert_filtered["class"].isin(selected_alert_classes) & alert_filtered["Mức cảnh báo"].isin(selected_statuses)]
+    st.caption(f"Có {len(alert_filtered):,} sinh viên thuộc diện cần theo dõi trong bộ lọc hiện tại.")
+
+    display_columns = ["student_id", "full_name", "email", "class", "absence_count", "midterm_score", "Mức cảnh báo", "Trạng thái email"]
+    display_names = {"student_id": "MSSV", "full_name": "Họ và tên", "email": "Email", "class": "Học phần", "absence_count": "Số buổi vắng", "midterm_score": "Điểm giữa kỳ", "Trạng thái email": "Loại cảnh báo"}
+    if alert_filtered.empty:
+        st.info("Không có sinh viên cảnh báo phù hợp với bộ lọc.")
+    else:
+        st.dataframe(alert_filtered[display_columns].rename(columns=display_names).style.apply(row_style, axis=1), hide_index=True, width="stretch")
 
 with email_tab:
-    st.subheader("Trung tâm gửi email cảnh báo")
-
-    total_card, valid_card = st.columns(2)
-    total_card.metric("Sinh viên thuộc diện cảnh báo", f"{len(students[students['Mức cảnh báo'].ne('An toàn')]):,}")
-    valid_card.metric("Người nhận Gmail hợp lệ", f"{len(recipients):,}")
-
-    st.markdown('<div class="edualert-section">', unsafe_allow_html=True)
-    st.info(
-        f"Danh sách hiện có {len(recipients)} người nhận hợp lệ. "
-        "Email chỉ được gửi sau khi nhập đợt cảnh báo và cấu hình SMTP đầy đủ."
-    )
+    st.subheader("Theo dõi gửi email tự động")
+    metric_left, metric_right, metric_waiting = st.columns(3)
+    metric_left.metric("Email cần gửi", f"{len(recipients):,}")
+    metric_right.metric("Email đã gửi thành công", f"{0 if not st.session_state.get('auto_send_summary') else sent_count:,}")
+    metric_waiting.metric("Email đang chờ", f"{0 if st.session_state.get('pending_auto_send_fingerprint') is None else len(recipients):,}")
 
     if st.session_state.get("auto_send_summary"):
-        st.success(st.session_state["auto_send_summary"])
+        summary = st.session_state["auto_send_summary"]
+        if "thất bại" in summary or "Chưa gửi" in summary or "Có lỗi" in summary:
+            st.error(summary)
+        elif "Không có email" in summary:
+            st.info(summary)
+        else:
+            st.success(summary)
 
     if not alert_period_valid:
-        st.warning("Chưa nhập đợt cảnh báo.")
-
+        st.warning("Chưa nhập đợt cảnh báo trong thanh điều hướng. Hệ thống chưa thực hiện lượt gửi tự động.")
     if recipients.empty:
-        st.warning("Không có sinh viên cần gửi email cảnh báo.")
-    st.markdown('</div>', unsafe_allow_html=True)
+        st.info("Không có người nhận Gmail hợp lệ thuộc diện cảnh báo trong danh sách hiện tại.")
+    else:
+        preview_options = recipients.index.tolist()
+        preview_index = st.selectbox("Xem trước email cá nhân hóa", options=preview_options, format_func=lambda index: f"{recipients.loc[index, 'full_name']} — {recipients.loc[index, 'class']}")
+        selected_student = recipients.loc[preview_index]
+        subject, body = email_content(selected_student)
+        left, right = st.columns([0.42, 0.58])
+        with left:
+            st.markdown('<div class="section-card"><h3>Thông tin người nhận</h3>', unsafe_allow_html=True)
+            st.write(f"**Sinh viên:** {selected_student['full_name']}")
+            st.write(f"**Mã sinh viên:** {selected_student['student_id']}")
+            st.write(f"**Email:** {selected_student['email']}")
+            st.write(f"**Học phần:** {selected_student['class']}")
+            st.write(f"**Mức cảnh báo:** {selected_student['Trạng thái email']}")
+            st.markdown('</div>', unsafe_allow_html=True)
+        with right:
+            st.markdown('<div class="section-card"><h3>Nội dung email</h3>', unsafe_allow_html=True)
+            st.write(f"**Tiêu đề:** {subject}")
+            st.text(body)
+            st.markdown('</div>', unsafe_allow_html=True)
 
-with guide_tab:
-    st.subheader("Định dạng file dữ liệu")
-    st.markdown(
-        '<div class="edualert-section">Tên cột được chuẩn hóa tự động, không phân biệt '
-        'dấu tiếng Việt. File CSV và Excel nhiều sheet đều được hỗ trợ. MSSV, email và '
-        'lớp có thể để trống. Sau khi tải file mới, danh sách và biểu đồ sẽ cập nhật.</div>',
-        unsafe_allow_html=True,
-    )
-    template = pd.DataFrame(
-        [
-            {
-                "Mã SV": "SV001",
-                "Họ và tên": "Nguyễn Văn A",
-                "Email": "sinhvien@example.edu.vn",
-                "Lớp học phần": "CTK44A",
-                "Số buổi vắng": 2,
-                "Điểm giữa kỳ": 4.5,
-            }
-        ]
-    )
-    st.dataframe(template, hide_index=True, width="stretch")
-    st.markdown(
-        """
-        <div class="edualert-section">
-        <h3>Quy tắc phân loại</h3>
-        <ul>
-          <li><strong>Cảnh báo đỏ:</strong> vắng từ 3 buổi hoặc điểm giữa kỳ dưới 3.0.</li>
-          <li><strong>Cảnh báo vàng:</strong> vắng đúng 2 buổi hoặc điểm từ 3.0 đến dưới 5.0.</li>
-          <li><strong>An toàn:</strong> các trường hợp còn lại.</li>
-        </ul>
-        </div>
+with email_history_tab:
+    st.subheader("Lịch sử gửi email")
+    teacher_id = st.session_state["authenticated_user"]["username"]
+    connection = email_history.connect_history(DATABASE_PATH)
+    try:
+        totals = email_history.delivery_totals(connection, teacher_id)
+        history_rows = email_history.list_email_history(connection, teacher_id, limit=500)
+    finally:
+        connection.close()
 
-        <div class="edualert-section">
-        <h3>Tạo Gmail App Password</h3>
-        <ol>
-          <li>Bật xác minh 2 bước cho tài khoản Google.</li>
-          <li>Mở trang Google App Passwords và tạo mật khẩu ứng dụng.</li>
-          <li>Nhập 16 ký tự vào ô App Password trên sidebar.</li>
-          <li>Dùng <code>smtp.gmail.com</code>, cổng <code>587</code> và STARTTLS.</li>
-        </ol>
-        </div>
+    sent_count = int(totals["sent"])
+    failed_count = int(totals["failed"])
+    c1, c2 = st.columns(2)
+    c1.metric("Email gửi thành công", f"{sent_count:,}")
+    c2.metric("Email gửi thất bại", f"{failed_count:,}")
 
-        <div class="edualert-section">
-        <h3>Bảo mật</h3>
-        <p>Chỉ dùng tài khoản gửi được ủy quyền. Không chia sẻ App Password và không lưu thông tin bí mật vào mã nguồn.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    if not history_rows:
+        st.info("Chưa có lượt gửi email trong lịch sử của tài khoản hiện tại.")
+    else:
+        history_df = pd.DataFrame([dict(row) for row in history_rows]).rename(columns={
+            "student_id": "MSSV", "full_name": "Họ và tên", "recipient_email": "Người nhận",
+            "sender_email": "Người gửi", "course": "Học phần", "alert_period": "Đợt cảnh báo",
+            "overall_status": "Mức cảnh báo", "delivery_status": "Trạng thái", "sent_at": "Thời gian",
+            "reason": "Lý do", "attempt_number": "Lần gửi",
+        })
+        st.dataframe(history_df, hide_index=True, width="stretch")
+
+with settings_tab:
+    st.subheader("Cài đặt tài khoản và hệ thống")
+    user = st.session_state["authenticated_user"]
+    account_col, smtp_col = st.columns(2)
+
+    with account_col:
+        st.markdown('<div class="section-card"><h3>Tài khoản giảng viên</h3>'f'<p><strong>Họ tên:</strong> {user["name"]}</p>'f'<p><strong>Tài khoản:</strong> {user["username"]}</p>'f'<p><strong>Vai trò:</strong> {user["role"]}</p></div>', unsafe_allow_html=True)
+        if st.button("Đăng xuất khỏi EduAlert", width="stretch"):
+            logout()
+            st.rerun()
+
+    with smtp_col:
+        smtp_ready = bool(sender_email.strip()) and bool(app_password) and bool(smtp_server.strip())
+        st.markdown('<div class="section-card"><h3>Cấu hình Gmail SMTP</h3>'f'<p><strong>Máy chủ:</strong> {smtp_server.strip() or "Chưa nhập"}</p>'f'<p><strong>Cổng:</strong> {int(smtp_port)}</p>'f'<p><strong>Email người gửi:</strong> {sender_email.strip() or "Chưa nhập"}</p>'f'<p><strong>Trạng thái cấu hình:</strong> {"Đã nhập đầy đủ" if smtp_ready else "Chưa nhập đầy đủ"}</p></div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="section-card"><h3>Hướng dẫn quy trình tự động</h3><p>1. Nhập đợt cảnh báo và cấu hình Gmail SMTP trong thanh điều hướng.</p><p>2. Tải file Excel/CSV; hệ thống tự đọc, kiểm tra, phân tích và phân loại.</p><p>3. Hệ thống tự gửi email đến sinh viên thuộc diện cảnh báo bằng cơ chế chống gửi trùng.</p><p>4. Theo dõi kết quả trong tab Theo dõi email và Lịch sử email.</p></div>', unsafe_allow_html=True)

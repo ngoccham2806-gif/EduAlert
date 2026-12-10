@@ -53,7 +53,7 @@
               <tbody>
                 {% for row in history %}
                   <tr>
-                    <td>{{ row.sent_at }}</td>
+                    <td><small class="cell-subtext">Lượt #{{ row.batch_id }}</small>{{ row.sent_at }}</td>
                     <td><strong>{{ row.full_name }}</strong><small class="cell-subtext">{{ row.student_id }}</small></td>
                     <td>{{ row.course }}<small class="cell-subtext">{{ row.alert_period }}</small></td>
                     <td><span class="risk-badge {{ risk_status_styles[row.overall_status].css_class }}">{{ row.overall_status }}</span></td>

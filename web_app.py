@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import smtplib
+import sqlite3
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
@@ -171,7 +172,7 @@ def analyze_student(student):
     elif score_violation:
         overall_status = score_status
         suggestions = [
-            "Trao đổi về nội dung học tập đang gặp khó khăn.",
+            "Trao đổi về n���i dung học tập đang gặp khó khăn.",
             "Đề xuất kế hoạch ôn tập và theo dõi tiến độ học tập.",
         ]
     else:
@@ -414,7 +415,7 @@ def create_app(test_config=None):
         TEACHER_EMAIL=os.environ.get("EDUALERT_TEACHER_EMAIL", ""),
         TEACHER_NAME=(
             "Đặng Chúc An"
-            if os.environ.get("EDUALERT_TEACHER_NAME", "Đặng Chúc An").strip() in {"", "Đặng Chc An"}
+            if os.environ.get("EDUALERT_TEACHER_NAME", "Đặng Chúc An").strip() in {"", "Đặng Chúc An"}
             else os.environ.get("EDUALERT_TEACHER_NAME", "Đặng Chúc An").strip()
         ),
         TEACHER_PASSWORD=os.environ.get("EDUALERT_TEACHER_PASSWORD", ""),
@@ -652,9 +653,22 @@ def create_app(test_config=None):
 
     def get_alert_recipients(analyzed, alert_period):
         recipients = []
+
         for student in analyzed:
-            if student["overall_status"] == "An toàn":
+            attendance_risk = (
+                    student["attendance_status"] == "Cảnh báo đỏ"
+            )
+
+            retake_risk = (
+                    student["score_status"] == "Nguy cơ học lại"
+            )
+
+            # Chỉ gửi email cho ba trường hợp được yêu cầu.
+            # Không gửi cho sinh viên an toàn, cảnh báo vàng
+            # hoặc chỉ có nguy cơ cấm thi do điểm giữa kỳ.
+            if not attendance_risk and not retake_risk:
                 continue
+
             recipient_identity = json.dumps(
                 [
                     student.get("_batch_id", ""),
@@ -664,14 +678,20 @@ def create_app(test_config=None):
                 ensure_ascii=False,
                 separators=(",", ":"),
             ).encode("utf-8")
+
             recipients.append(
                 {
                     **student,
                     "alert_period": alert_period,
-                    "recipient_key": hashlib.sha256(recipient_identity).hexdigest(),
-                    "status_style": RISK_STATUS_STYLES[student["overall_status"]],
+                    "recipient_key": hashlib.sha256(
+                        recipient_identity
+                    ).hexdigest(),
+                    "status_style": RISK_STATUS_STYLES[
+                        student["overall_status"]
+                    ],
                 }
             )
+
         return recipients
 
     def upload_template_context(**extra):
@@ -1639,6 +1659,39 @@ def create_app(test_config=None):
             "success" if failed_count == 0 else "error",
         )
         return redirect(url_for("email_history_page"))
+
+    @app.post("/reset-data")
+    @login_required
+    def reset_data():
+        if not valid_csrf_token():
+            flash("Phiên thao tác không hợp lệ. Không có dữ liệu nào bị xóa.", "error")
+            return redirect(url_for("upload_history_page"))
+        if request.form.get("confirm_reset") != "yes":
+            flash("Đã hủy. Toàn bộ dữ liệu cũ được giữ nguyên.", "info")
+            return redirect(url_for("upload_history_page"))
+
+        owner = get_upload_owner()
+        try:
+            connection = data_store.connect(app.config["DATA_DB"])
+            try:
+                deleted_count = data_store.delete_upload_history(connection, get_teacher_id())
+            finally:
+                connection.close()
+        except (OSError, sqlite3.Error) as error:
+            flash(f"Không thể làm mới dữ liệu: {error}", "error")
+            return redirect(url_for("upload_history_page"))
+
+        app.extensions["edualert_excel_uploads"].pop(owner, None)
+        app.extensions["edualert_excel_datasets"].pop(owner, None)
+        session.pop("_active_batch_id", None)
+        session["_clear_upload_preview"] = True
+        flash(
+            f"Đã xóa {deleted_count} lượt tải Excel và kết quả xem trước. "
+            "Lịch sử gửi email, tài khoản và cấu hình SMTP được giữ nguyên.",
+            "success",
+        )
+        return redirect(url_for("upload_page"))
+
 
     return app
 

@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from email.utils import parseaddr
+from html import escape
 
 
 TEACHER_EMAIL_PATTERN = re.compile(r"^[^@\s]+@tc\.gmail\.com$", re.IGNORECASE)
@@ -59,95 +60,259 @@ def is_placeholder_email(value):
     return domain == "example.invalid" or domain.endswith(".invalid")
 
 
-def alert_email_content(student):
-    """Tạo tiêu đề và nội dung email riêng cho từng mức cảnh báo."""
-    name = str(student["full_name"]).strip()
-    student_id = str(student["student_id"]).strip()
-    course = str(student["course"]).strip()
-    absences = student["absence_count"]
-    score = student["midterm_score"]
-    status = student["overall_status"]
+def _safe_text(value, fallback="chưa có dữ liệu"):
+    text = str(value).strip() if value is not None else ""
+    return text or fallback
 
+
+def _safe_number(value, suffix=""):
     try:
-        absence_text = f"{int(absences)} buổi"
+        if isinstance(value, float) and value.is_integer():
+            return f"{int(value)}{suffix}"
+        return f"{float(value):.1f}{suffix}"
     except (TypeError, ValueError, OverflowError):
-        absence_text = "chưa có dữ liệu"
+        return "chưa có dữ liệu"
 
-    try:
-        score_text = f"{float(score):.1f}/10"
-    except (TypeError, ValueError, OverflowError):
-        score_text = "chưa có dữ liệu"
 
-    if status == "Cảnh báo vàng":
-        subject = f"[EduAlert] Nhắc nhở chuyên cần - {course}"
+
+def _build_alert_email_content(student):
+    """Tạo email theo đúng ba trường hợp cảnh báo cần gửi."""
+
+    name = _safe_text(student.get("full_name"), "Sinh viên")
+    student_id = _safe_text(student.get("student_id"))
+    course = _safe_text(student.get("course"))
+    absences = _safe_number(student.get("absence_count"), " buổi")
+    score = _safe_number(student.get("midterm_score"), "/10")
+
+    attendance_status = str(
+        student.get("attendance_status", "")
+    ).strip()
+
+    score_status = str(
+        student.get("score_status", "")
+    ).strip()
+
+    attendance_risk = attendance_status == "Cảnh báo đỏ"
+    retake_risk = score_status == "Nguy cơ học lại"
+
+    # Không gửi email cho sinh viên không thuộc ba trường hợp cảnh báo.
+    if not attendance_risk and not retake_risk:
+        raise ValueError(
+            "Sinh viên không thuộc diện nhận email cảnh báo."
+        )
+
+    if attendance_risk and retake_risk:
+        subject = (
+            "[EduAlert] Cảnh báo nghiêm trọng về tình trạng học tập"
+        )
+
         assessment = (
-            "Số buổi vắng hiện là 2 buổi, nằm trong ngưỡng cảnh báo vàng. "
-            "Hệ thống ghi nhận dấu hiệu chuyên cần cần được theo dõi thêm."
+            f"Sinh viên đang đồng thời gặp hai nguy cơ: "
+            f"(1) Vắng học {absences}, từ 3 buổi trở lên, "
+            f"có nguy cơ không đủ điều kiện dự thi do chuyên cần; "
+            f"(2) Điểm giữa kỳ hiện tại là {score}, "
+            f"thấp hơn 3/10, thuộc ngưỡng nguy cơ phải học lại học phần."
         )
+
         guidance = (
-            "Sinh viên cần chủ động tham dự đầy đủ các buổi học tiếp theo, hoàn thành "
-            "nhiệm vụ học tập và trao đổi với giảng viên nếu có khó khăn ảnh hưởng "
-            "đến việc tham dự."
+            "Sinh viên cần sớm liên hệ giảng viên phụ trách học phần "
+            "để đối chiếu dữ liệu chuyên cần, tìm hiểu nguyên nhân "
+            "kết quả học tập chưa đạt yêu cầu và thống nhất kế hoạch "
+            "cải thiện tình hình."
         )
-    elif status == "Cảnh báo đỏ":
-        subject = f"[EduAlert] Cảnh báo nguy cơ không đủ điều kiện dự thi - {course}"
+
+    elif attendance_risk:
+        subject = (
+            "[EduAlert] Cảnh báo nguy cơ không đủ điều kiện dự thi"
+        )
+
         assessment = (
-            "Số buổi vắng từ 3 buổi trở lên đang nằm trong ngưỡng cảnh báo đỏ. "
-            "Cần lưu ý khả năng không đáp ứng yêu cầu chuyên cần hoặc điều kiện dự thi."
+            f"Sinh viên đã vắng học {absences}, từ 3 buổi trở lên. "
+            "Theo ngưỡng phân tích của EduAlert, tình trạng chuyên cần "
+            "này thuộc diện cảnh báo nguy cơ không đủ điều kiện dự thi."
         )
+
         guidance = (
-            "Sinh viên vui lòng liên hệ giảng viên sớm để đối chiếu chuyên cần, cập nhật "
-            "thông tin chính xác và tìm hướng hỗ trợ phù hợp."
+            "Sinh viên nên chủ động liên hệ giảng viên để kiểm tra "
+            "số buổi vắng, trao đổi về nguyên nhân và tham gia đầy đủ "
+            "các buổi học tiếp theo."
         )
-    elif status == "Nguy cơ học lại":
-        subject = f"[EduAlert] Cảnh báo nguy cơ học lại - {course}"
-        assessment = (
-            "Điểm giữa kỳ dưới 3.0 cho thấy có nguy cơ không đạt học phần. Sinh viên "
-            "cần lưu ý khả năng phải thi lại hoặc học lại theo quy định của cơ sở đào tạo."
-        )
-        guidance = (
-            "Sinh viên nên liên hệ giảng viên để xem lại kết quả, bổ sung kiến thức còn "
-            "hạn chế và xây dựng kế hoạch ôn tập cụ thể."
-        )
-    elif status == "Nguy cơ cấm thi":
-        subject = f"[EduAlert] Cảnh báo nguy cơ cấm thi - {course}"
-        assessment = (
-            "Điểm giữa kỳ trong khoảng từ 3.0 đến dưới 5.0 cho thấy có nguy cơ chưa đáp "
-            "ứng yêu cầu học tập hoặc điều kiện dự thi. Hãy coi đây là tín hiệu hỗ trợ sớm."
-        )
-        guidance = (
-            "Sinh viên cần chủ động trao đổi với giảng viên để xác nhận thông tin, trao đổi "
-            "về yêu cầu đánh giá và cải thiện kết quả trong giai đoạn còn lại."
-        )
-    elif status == "Cảnh báo nghiêm trọng":
-        subject = f"[EduAlert] Cảnh báo nghiêm trọng chuyên cần và kết quả học tập - {course}"
-        assessment = (
-            "Sinh viên đồng thời có dấu hiệu vắng nhiều và điểm giữa kỳ dưới 5.0. Hệ thống "
-            "ghi nhận nguy cơ nghiêm trọng về chuyên cần cũng như kết quả học tập."
-        )
-        guidance = (
-            "Sinh viên nên liên hệ giảng viên ngay để kiểm tra dữ liệu, xác định khó khăn "
-            "đang gặp và thống nhất kế hoạch hỗ trợ, bổ sung kiến thức và cải thiện chuyên cần."
-        )
+
     else:
-        raise ValueError("Không gửi cảnh báo cho sinh viên thuộc nhóm An toàn.")
+        subject = (
+            "[EduAlert] Cảnh báo nguy cơ phải học lại học phần"
+        )
+
+        assessment = (
+            f"Điểm giữa kỳ hiện tại của sinh viên là {score}, "
+            "thấp hơn 3/10. Theo ngưỡng phân tích của EduAlert, "
+            "kết quả này thuộc diện nguy cơ phải học lại học phần."
+        )
+
+        guidance = (
+            "Sinh viên nên chủ động liên hệ giảng viên để xác định "
+            "những nội dung còn hạn chế, xây dựng kế hoạch ôn tập "
+            "và cải thiện kết quả trong thời gian còn lại."
+        )
 
     body = (
         f"Kính gửi sinh viên {name},\n\n"
-        "EduAlert gửi thông tin cảnh báo sớm để hỗ trợ bạn theo dõi tình hình học tập.\n\n"
+        "EduAlert gửi email cảnh báo sớm nhằm hỗ trợ sinh viên "
+        "theo dõi tình hình học tập.\n\n"
         f"Mã sinh viên: {student_id}\n"
+        f"Họ và tên: {name}\n"
         f"Tên học phần: {course}\n"
-        f"Số buổi vắng: {absence_text}\n"
-        f"Điểm giữa kỳ: {score_text}\n"
-        f"Mức cảnh báo: {status}\n\n"
-        f"Đánh giá nguy cơ:\n{assessment}\n\n"
-        f"Khuyến nghị:\n{guidance}\n\n"
-        "Đây là cảnh báo hỗ trợ sớm dựa trên dữ liệu hiện có, không phải kết luận chính thức "
-        "về cấm thi, thi lại, học lại hoặc kết quả học phần. Nếu thông tin chưa chính xác, "
-        "vui lòng phản hồi giảng viên phụ trách để được kiểm tra và hỗ trợ.\n\n"
+        f"Số buổi vắng hiện tại: {absences}\n"
+        f"Điểm giữa kỳ: {score}\n\n"
+        f"NỘI DUNG CẢNH BÁO:\n{assessment}\n\n"
+        f"KHUYẾN NGHỊ:\n{guidance}\n\n"
+        "Lưu ý: Đây là cảnh báo hỗ trợ sớm dựa trên dữ liệu hiện có, "
+        "không phải kết luận chính thức về việc cấm thi, học lại "
+        "hoặc kết quả học phần. Quyết định chính thức phụ thuộc "
+        "vào quy chế nhà trường và dữ liệu được xác minh đầy đủ.\n\n"
         "Trân trọng,\n"
         "Hệ thống EduAlert"
     )
+
+    safe_name = escape(name)
+    safe_id = escape(student_id)
+    safe_course = escape(course)
+    safe_absences = escape(absences)
+    safe_score = escape(score)
+    safe_assessment = escape(assessment)
+    safe_guidance = escape(guidance)
+
+    html = f"""
+    <!doctype html>
+    <html lang="vi">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="
+        margin:0;
+        padding:20px;
+        background:#F4F6FA;
+        font-family:'Segoe UI',Arial,sans-serif;
+        color:#202B3C;
+    ">
+        <table role="presentation" width="100%"
+               cellspacing="0" cellpadding="0">
+            <tr>
+                <td align="center">
+                    <table role="presentation" width="620"
+                           cellspacing="0" cellpadding="0"
+                           style="
+                               max-width:620px;
+                               width:100%;
+                               background:#FFFFFF;
+                               border-radius:12px;
+                               overflow:hidden;
+                               border:1px solid #E4E9F0;
+                           ">
+                        <tr>
+                            <td style="
+                                background:#173750;
+                                padding:22px 26px;
+                                color:#FFFFFF;
+                                font-size:21px;
+                                font-weight:700;
+                            ">
+                                EduAlert
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:26px;">
+                                <p>Kính gửi sinh viên
+                                    <strong>{safe_name}</strong>,
+                                </p>
+
+                                <p>
+                                    EduAlert gửi email cảnh báo sớm
+                                    nhằm hỗ trợ bạn theo dõi tình hình
+                                    học tập.
+                                </p>
+
+                                <table role="presentation" width="100%"
+                                       cellspacing="0" cellpadding="9"
+                                       style="
+                                           margin:18px 0;
+                                           background:#F8FAFC;
+                                           border:1px solid #E4E9F0;
+                                           border-radius:8px;
+                                       ">
+                                    <tr>
+                                        <td>Mã sinh viên</td>
+                                        <td><strong>{safe_id}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Họ và tên</td>
+                                        <td><strong>{safe_name}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Học phần</td>
+                                        <td><strong>{safe_course}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Số buổi vắng</td>
+                                        <td><strong>{safe_absences}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Điểm giữa kỳ</td>
+                                        <td><strong>{safe_score}</strong></td>
+                                    </tr>
+                                </table>
+
+                                <h3 style="font-size:16px;">
+                                    Nội dung cảnh báo
+                                </h3>
+                                <p style="line-height:1.7;">
+                                    {safe_assessment}
+                                </p>
+
+                                <h3 style="font-size:16px;">
+                                    Khuyến nghị
+                                </h3>
+                                <p style="line-height:1.7;">
+                                    {safe_guidance}
+                                </p>
+
+                                <p style="
+                                    padding:13px;
+                                    border-radius:8px;
+                                    background:#FFF8E9;
+                                    color:#80622D;
+                                    line-height:1.6;
+                                    font-size:13px;
+                                ">
+                                    Đây là cảnh báo hỗ trợ sớm, không
+                                    phải kết luận chính thức về cấm thi,
+                                    học lại hoặc kết quả học phần.
+                                    Quyết định chính thức phụ thuộc vào
+                                    quy chế nhà trường và dữ liệu xác minh.
+                                </p>
+
+                                <p style="margin-top:22px;">
+                                    Trân trọng,<br>
+                                    <strong>Hệ thống EduAlert</strong>
+                                </p>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    """
+
+    return subject, body, html
+
+
+
+def alert_email_content(student):
+    """API hai giá trị dùng cho xem trước và các phần hiện có."""
+    subject, body, _ = _build_alert_email_content(student)
     return subject, body
 
 
@@ -171,7 +336,7 @@ def send_alert_messages(
         smtp_factory=smtp_factory,
     ) as server:
         for index, student in enumerate(recipients):
-            subject, body = alert_email_content(student)
+            subject, body, html = _build_alert_email_content(student)
             recipient_key = student.get("recipient_key") or json.dumps(
                 [
                     student["student_id"],
@@ -186,6 +351,7 @@ def send_alert_messages(
             message["From"] = sender_email
             message["To"] = student["email"]
             message.set_content(body)
+            message.add_alternative(html, subtype="html")
 
             try:
                 refused = server.send_message(message)

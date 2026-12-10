@@ -156,3 +156,19 @@ def filter_records_by_course(records, course):
         for student in records
         if student["course"].strip().casefold() == normalized_course
     ]
+
+
+def delete_upload_history(connection, teacher_id):
+    """Xóa tất cả lượt tải Excel thuộc một giảng viên trong transaction."""
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        cursor = connection.execute(
+            "DELETE FROM excel_upload_batches WHERE teacher_id = ?",
+            (teacher_id,),
+        )
+        connection.commit()
+        return cursor.rowcount
+    except Exception:
+        connection.rollback()
+        raise
+

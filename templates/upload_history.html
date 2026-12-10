@@ -31,6 +31,17 @@
         <a class="button button-primary" href="{{ url_for('upload_page') }}">Tải Excel mới</a>
       </div>
       <article class="content-card history-card">
+        <div class="reset-data-panel">
+          <div>
+            <strong>Bắt đầu lượt xử lý mới</strong>
+            <p class="muted">Xóa các lượt tải Excel và dữ liệu xem trước của tài khoản hiện tại. Lịch sử gửi email sẽ được giữ lại.</p>
+          </div>
+          <form method="post" action="{{ url_for('reset_data') }}" onsubmit="return confirm('XÁC NHẬN LÀM MỚI DỮ LIỆU\n\nSẽ xóa: lịch sử tải Excel, dữ liệu sinh viên, kết quả phân tích, danh sách cảnh báo và cache của lượt cũ.\n\nSẽ giữ lại: tài khoản, cấu hình SMTP, secrets và toàn bộ lịch sử gửi email.\n\nBạn có chắc muốn tiếp tục không?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="confirm_reset" value="yes">
+            <button class="button button-danger" type="submit">Xóa dữ liệu và bắt đầu lượt mới</button>
+          </form>
+        </div>
         {% if history %}
           <div class="table-scroll">
             <table class="data-table history-table">
@@ -41,7 +52,7 @@
                 {% for batch in history %}
                   <tr>
                     <td>{{ batch.uploaded_at }}</td>
-                    <td><strong>{{ batch.filename }}</strong><small class="cell-subtext">{{ batch.sheet_name }}</small></td>
+                    <td><strong>{{ batch.filename }}</strong><small class="cell-subtext">Lượt #{{ batch.id }} · {{ batch.sheet_name }}</small></td>
                     <td>{{ batch.record_count }}</td>
                     <td>
                       {% for course in batch.courses %}
