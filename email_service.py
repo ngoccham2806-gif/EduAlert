@@ -6,7 +6,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.message import EmailMessage
-from email.utils import parseaddr
+from email.utils import formataddr, parseaddr
 
 
 TEACHER_EMAIL_PATTERN = re.compile(r"^[^@\s]+@tc\.gmail\.com$", re.IGNORECASE)
@@ -58,8 +58,10 @@ def is_placeholder_email(value):
     return domain == "example.invalid" or domain.endswith(".invalid")
 
 
+
 def alert_email_content(student):
-    """Tạo nội dung riêng cho từng nhóm cảnh báo."""
+    """Tạo nội dung email dạng văn bản và HTML cho từng nhóm cảnh báo."""
+
     name = student["full_name"]
     student_id = student["student_id"]
     course = student["course"]
@@ -73,32 +75,44 @@ def alert_email_content(student):
             "Bạn vui lòng trao đổi với giảng viên nếu có khó khăn ảnh hưởng đến "
             "việc tham dự lớp và chủ động tham gia đầy đủ các buổi học tiếp theo."
         )
+        color = "#d69e00"
+
     elif status == "Cảnh báo đỏ":
         subject = f"[EduAlert] Cần lưu ý điều kiện dự thi - {course}"
         guidance = (
             "Số buổi vắng hiện ở ngưỡng cảnh báo đỏ. Bạn cần sớm liên hệ giảng "
             "viên để xác minh chuyên cần và được hướng dẫn về điều kiện dự thi."
         )
+        color = "#dc3545"
+
     elif status == "Nguy cơ học lại":
         subject = f"[EduAlert] Trao đổi kết quả giữa kỳ - {course}"
         guidance = (
             "Bạn nên liên hệ giảng viên để xem lại nội dung giữa kỳ, xác định "
             "phần kiến thức cần củng cố và thống nhất kế hoạch học tập."
         )
+        color = "#dc3545"
+
     elif status == "Nguy cơ cấm thi":
         subject = f"[EduAlert] Cần trao đổi về kết quả học phần - {course}"
         guidance = (
             "Bạn vui lòng sớm liên hệ giảng viên để trao đổi về điểm giữa kỳ, "
             "các yêu cầu đánh giá và kế hoạch học tập phù hợp."
         )
+        color = "#d69e00"
+
     elif status == "Cảnh báo nghiêm trọng":
         subject = f"[EduAlert] Cần liên hệ giảng viên sớm - {course}"
         guidance = (
             "Bạn vui lòng sớm liên hệ giảng viên để cùng trao đổi về chuyên cần "
             "và kết quả giữa kỳ, xác minh thông tin và thống nhất hướng hỗ trợ."
         )
+        color = "#dc3545"
+
     else:
-        raise ValueError("Không gửi cảnh báo cho sinh viên thuộc nhóm an toàn.")
+        raise ValueError(
+            "Không gửi cảnh báo cho sinh viên thuộc nhóm an toàn."
+        )
 
     body = (
         f"Chào {name},\n\n"
@@ -115,8 +129,80 @@ def alert_email_content(student):
         "Trân trọng,\n"
         "Giảng viên phụ trách học phần"
     )
-    return subject, body
 
+    html = f"""
+    <html>
+    <body style="margin:0;padding:25px;background-color:#f3f6fb;
+                 font-family:Arial,sans-serif;color:#263445;">
+      <div style="max-width:650px;margin:auto;background:#ffffff;
+                  border-radius:12px;overflow:hidden;
+                  border:1px solid #e2e8f0;">
+
+        <div style="background:#123b69;padding:25px 30px;color:white;">
+          <h1 style="margin:0;font-size:25px;">EduAlert</h1>
+          <p style="margin:8px 0 0;font-size:14px;">
+            Hệ thống cảnh báo sớm tình hình học tập
+          </p>
+        </div>
+
+        <div style="padding:28px 30px;">
+          <h2 style="font-size:20px;color:#123b69;">
+            Thông báo tình hình học tập
+          </h2>
+
+          <p>Chào <strong>{name}</strong>,</p>
+
+          <p>
+            EduAlert gửi thông tin hỗ trợ sớm về tình hình học tập
+            của bạn trong học phần dưới đây.
+          </p>
+
+          <div style="background:#f5f8fc;border-radius:8px;
+                      padding:18px;margin:20px 0;">
+            <p><strong>Mã sinh viên:</strong> {student_id}</p>
+            <p><strong>Học phần:</strong> {course}</p>
+            <p><strong>Số lần vắng học:</strong> {absences}</p>
+            <p><strong>Điểm giữa kỳ:</strong> {score:g}/10</p>
+            <p style="margin-bottom:0;">
+              <strong>Mức cảnh báo:</strong>
+              <span style="color:{color};font-weight:bold;">
+                {status}
+              </span>
+            </p>
+          </div>
+
+          <div style="border-left:4px solid {color};
+                      padding:12px 16px;background:#fafafa;
+                      margin:20px 0;">
+            <strong>Hướng dẫn:</strong>
+            <p style="margin-bottom:0;line-height:1.6;">
+              {guidance}
+            </p>
+          </div>
+
+          <p style="font-size:13px;color:#64748b;line-height:1.6;">
+            Các ngưỡng cảnh báo chỉ nhằm gợi ý trao đổi và hỗ trợ sớm,
+            không phải kết luận chính thức về năng lực hoặc hoàn cảnh
+            của sinh viên. Nếu thông tin chưa chính xác, vui lòng phản
+            hồi giảng viên phụ trách.
+          </p>
+
+          <p style="margin-top:25px;">
+            Trân trọng,<br>
+            <strong>Giảng viên phụ trách học phần</strong>
+          </p>
+        </div>
+
+        <div style="background:#edf2f7;padding:15px 30px;
+                    text-align:center;color:#64748b;font-size:12px;">
+          EduAlert – Hệ thống hỗ trợ cảnh báo sớm học tập
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+
+    return subject, body, html
 
 def send_alert_messages(
     recipients,
@@ -138,7 +224,7 @@ def send_alert_messages(
         smtp_factory=smtp_factory,
     ) as server:
         for index, student in enumerate(recipients):
-            subject, body = alert_email_content(student)
+            subject, body, html = alert_email_content(student)
             recipient_key = student.get("recipient_key") or json.dumps(
                 [
                     student["student_id"],
@@ -150,9 +236,13 @@ def send_alert_messages(
             )
             message = EmailMessage()
             message["Subject"] = subject
-            message["From"] = sender_email
+            message["From"] = formataddr(
+                ("Hệ thống cảnh báo sớm", sender_email)
+            )
             message["To"] = student["email"]
+
             message.set_content(body)
+            message.add_alternative(html, subtype="html")
 
             try:
                 refused = server.send_message(message)

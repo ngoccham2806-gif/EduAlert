@@ -1446,7 +1446,7 @@ def create_app(test_config=None):
             finally:
                 connection.close()
             for student in recipients:
-                subject, body = email_service.alert_email_content(student)
+                subject, body, html = email_service.alert_email_content(student)
                 review_rows.append(
                     {
                         **student,
@@ -1593,7 +1593,7 @@ def create_app(test_config=None):
             error_reason = f"Không thể kết nối/xác thực SMTP: {error}"
             timestamp = datetime.now(timezone.utc).isoformat()
             for _, _, student in claimed:
-                subject, body = email_service.alert_email_content(student)
+                subject, body, html = email_service.alert_email_content(student)
                 results_by_key[student["recipient_key"]] = {
                     "recipient_key": student["recipient_key"],
                     "status": "failed",
@@ -1608,7 +1608,7 @@ def create_app(test_config=None):
             for history_id, _, student in claimed:
                 result = results_by_key.get(student["recipient_key"])
                 if result is None:
-                    subject, body = email_service.alert_email_content(student)
+                    subject, body, html = email_service.alert_email_content(student)
                     result = {
                         "recipient_key": student["recipient_key"],
                         "status": "failed",
